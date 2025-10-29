@@ -1,0 +1,13 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+/* カスタムしたスタイルの作成方法 */
+@layer components {
+    /* カスタム名 */
+    .custom-prose {
+        /* カスタム元 */
+        @apply prose;
+        /* カスタム内容 */
+        h1{ font-size: 50px; }
+    }
+}

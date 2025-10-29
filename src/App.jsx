@@ -1,26 +1,20 @@
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import Layout from './components/Layout';
-import Home from './pages/Home'
-import About from './pages/About';
+import { HelmetProvider } from "react-helmet-async";
+import { BrowserRouter as Router, Routes, Route } from "react-router-dom"; import Layout from "./layout/Layout";
+import MainRoutes from "./routes/MainRoutes";
+// import AuthRoutes from "./routes/AuthRoutes";
 
 function App() {
-
   return (
-    <Router>
-      <Layout>
+    <HelmetProvider>
+      <Router>
         <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/about" element={<About/>}/>
-          {/*
-            <Route/>のかきかた
-            path=""でホームページ上でのURLを設定
-            element={</>}でimport名を記入
-            importしないと表示がホワイトアウトすることがある
-          */}
+          <Route path="/*" element={<Layout><MainRoutes /></Layout>} />
+          {/* AuthはLayoutをどうするか */}
+          {/* <Route path="/auth/*" element={<AuthRoutes />} /> */}
         </Routes>
-      </Layout>
-    </Router>
+      </Router>
+    </HelmetProvider>
   );
 }
 
-export default App
+export default App;
