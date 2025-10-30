@@ -56,7 +56,7 @@ export default function SignIn() {
                 </form>
                 <p className="mt-10 text-center text-sm/6 text-gray-500">
                     まだアカウントを作成していませんか？{' '}
-                    <a href="#" className="font-semibold text-indigo-600 hover:text-indigo-500">
+                    <a href="/tsignup" className="font-semibold text-indigo-600 hover:text-indigo-500">
                         サインアップ
                     </a>
                 </p>

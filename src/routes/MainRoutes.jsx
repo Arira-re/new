@@ -4,6 +4,7 @@ import About from "../pages/main/About";
 import Contact from "../pages/main/Contact";
 import Test from "../pages/main/Test";
 import SignIn from "../pages/auth/Sign-in";
+import SignUp from "../pages/auth/Sign-up";
 
 function MainRoutes() {
     return (
@@ -14,6 +15,7 @@ function MainRoutes() {
             <Route path="/test" element={<Test />} />
             {/* TestRoutes */}
             <Route path="/tsignin" element={<SignIn />} />
+            <Route path="/tsignup" element={<SignUp />} />
         </Routes>
     );
 }
