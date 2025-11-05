@@ -1,236 +1,215 @@
 import { useState, useRef, useEffect } from "react";
-import { Menu, X } from "lucide-react"; // ハンバーガー/閉じるアイコン
+import { Menu, X } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../contexts/useAuth";
 
 export default function Header() {
-    const [isLoggedIn, setIsLoggedIn] = useState(false);
-    const [menuOpen, setMenuOpen] = useState(false); // モバイルメニュー
-    const [profileMenuOpen, setProfileMenuOpen] = useState(false); // PCプロフィールメニュー
+    const { user, isAuthenticated, isCorporate, isAdmin, logout } = useAuth();
+    const navigate = useNavigate();
+
+    // PCプロフィールメニューの開閉
+    const [profileMenuOpen, setProfileMenuOpen] = useState(false);
     const profileRef = useRef(null);
 
-    // 外クリックでプロフィールメニューを閉じる
+    // モバイルメニュー（ドロワー）
+    const [mobileOpen, setMobileOpen] = useState(false);
+
     useEffect(() => {
-        const handleClickOutside = (e) => {
+        function handleClick(e) {
             if (profileRef.current && !profileRef.current.contains(e.target)) {
                 setProfileMenuOpen(false);
             }
-        };
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
+        }
+        document.addEventListener("mousedown", handleClick);
+        return () => document.removeEventListener("mousedown", handleClick);
     }, []);
 
-    // Escape で各メニューを閉じる
     useEffect(() => {
-        const onKeyDown = (e) => {
+        const onKey = (e) => {
             if (e.key === "Escape") {
-                setMenuOpen(false);
                 setProfileMenuOpen(false);
+                setMobileOpen(false);
             }
         };
-        document.addEventListener("keydown", onKeyDown);
-        return () => document.removeEventListener("keydown", onKeyDown);
+        document.addEventListener("keydown", onKey);
+        return () => document.removeEventListener("keydown", onKey);
     }, []);
 
+    const handleLogout = () => {
+        setProfileMenuOpen(false);
+        logout();
+    };
+
+    const handleGotoCreateEvent = () => {
+        setProfileMenuOpen(false);
+        navigate("/events/new");
+    };
+
     return (
-        <header className="w-full bg-gray-800 text-white px-6 md:px-10">
-            {/* 上部バー */}
-            <div className="h-20 flex items-center justify-between">
-                {/* 左側：ロゴ + ナビリンク */}
-                <div className="flex items-center gap-8">
-                    <a href="/" className="text-2xl font-bold text-white">
-                        がぞう
-                    </a>
+        <header className="w-full bg-gray-900 text-white">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="h-16 flex items-center justify-between">
+                    {/* 左: ロゴ */}
+                    <div className="flex items-center gap-8">
+                        <Link to="/" className="text-2xl font-bold">
+                            がぞう
+                        </Link>
 
-                    {/* PC表示のみ */}
-                    <nav className="hidden md:flex gap-6 text-lg">
-                        {["About", "Contact"].map((item) => (
-                            <a
-                                key={item}
-                                href={`/${item.toLowerCase()}`}
-                                className="hover:underline decoration-purple-400 decoration-2 underline-offset-4 transition"
-                            >
-                                {item}
-                            </a>
-                        ))}
-                    </nav>
-                </div>
-
-                {/* 右側 */}
-                <div className="flex items-center relative">
-                    {/* PC表示 */}
-                    <div className="hidden md:block" ref={profileRef}>
-                        {isLoggedIn ? (
-                            <div className="relative">
-                                <button
-                                    onClick={() => setProfileMenuOpen((prev) => !prev)}
-                                    className="w-10 h-10 rounded-full bg-gray-300 border border-gray-400 overflow-hidden"
-                                    aria-haspopup="menu"
-                                    aria-expanded={profileMenuOpen}
-                                    aria-controls="profile-menu"
-                                >
-                                    <img
-                                        src="https://via.placeholder.com/40"
-                                        alt="User"
-                                        className="w-full h-full object-cover"
-                                    />
-                                </button>
-
-                                {/* プロフィールメニュー（PC用） */}
-                                {profileMenuOpen && (
-                                    <div
-                                        id="profile-menu"
-                                        role="menu"
-                                        className="absolute right-0 mt-2 w-56 bg-gray-800 rounded-md shadow-lg py-2 z-10 border border-gray-700"
-                                    >
-                                        <button
-                                            type="button"
-                                            className="block w-full text-left px-4 py-2 text-sm hover:bg-gray-700"
-                                            onClick={() => setProfileMenuOpen(false)}
-                                        >
-                                            イベント作成
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className="block w-full text-left px-4 py-2 text-sm hover:bg-gray-700"
-                                            onClick={() => setProfileMenuOpen(false)}
-                                        >
-                                            ブックマーク
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className="block w-full text-left px-4 py-2 text-sm hover:bg-gray-700"
-                                            onClick={() => setProfileMenuOpen(false)}
-                                        >
-                                            参加登録
-                                        </button>
-
-                                        {/* 仕切り線 + Logout */}
-                                        <div className="my-2 border-t border-gray-700" />
-                                        <button
-                                            type="button"
-                                            className="block w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-gray-700"
-                                            onClick={() => {
-                                                setIsLoggedIn(false);
-                                                setProfileMenuOpen(false);
-                                            }}
-                                        >
-                                            Log out
-                                        </button>
-                                    </div>
-                                )}
-                            </div>
-                        ) : (
-                            <button
-                                className="px-4 py-1 border-2 border-purple-600 text-purple-600 rounded-md hover:bg-purple-600 hover:text-white transition"
-                                onClick={() => setIsLoggedIn(true)}
-                            >
-                                Log in
-                            </button>
-                        )}
+                        {/* PC ナビ */}
+                        <nav className="hidden md:flex items-center gap-6 text-lg">
+                            <Link to="/about" className="hover:underline">
+                                About
+                            </Link>
+                            <Link to="/contact" className="hover:underline">
+                                Contact
+                            </Link>
+                        </nav>
                     </div>
 
-                    {/* モバイル表示 */}
-                    <div className="md:hidden">
-                        {isLoggedIn ? (
-                            // ログイン時は丸アイコンでメニュー開閉
+                    {/* 右: アクション群 */}
+                    <div className="flex items-center gap-4">
+                        <div className="hidden md:flex items-center gap-4" ref={profileRef}>
+                            {isAdmin && (
+                                <Link to="/admin" className="px-3 py-1 rounded-md bg-amber-600 text-black font-medium hover:bg-amber-500">
+                                    Admin
+                                </Link>
+                            )}
+
+                            {!isAuthenticated ? (
+                                <Link to="/login" className="px-3 py-1 rounded-md border border-purple-600 text-purple-300 hover:bg-purple-600 hover:text-white">
+                                    Log in
+                                </Link>
+                            ) : (
+                                <div className="relative">
+                                    <button
+                                        onClick={() => setProfileMenuOpen((p) => !p)}
+                                        aria-haspopup="menu"
+                                        aria-expanded={profileMenuOpen}
+                                        className="w-10 h-10 rounded-full bg-gray-700 flex items-center justify-center overflow-hidden border border-gray-600"
+                                    >
+                                        <img
+                                            src="https://placehold.co/40x400"
+                                            alt={user?.username || "User"}
+                                            className="w-full h-full object-cover"
+                                        />
+                                    </button>
+
+                                    {/* PCプロフィールメニュー（背景をモバイルと同じ色に統一） */}
+                                    {profileMenuOpen && (
+                                        <div
+                                            role="menu"
+                                            aria-labelledby="profile-button"
+                                            className="absolute right-0 mt-2 w-52 bg-gray-800 text-white rounded-md shadow-lg border border-gray-700"
+                                            style={{ zIndex: 40 }}
+                                        >
+                                            {/* ヘッダー部（ユーザー名・メール） */}
+                                            <div className="px-4 py-3 border-b border-gray-700">
+                                                <div className="font-medium">{user?.username}</div>
+                                                <div className="text-xs text-gray-300">{user?.email}</div>
+                                            </div>
+
+                                            <div className="py-1">
+                                                {/* 企業向け機能（イベント作成）は企業 or 管理者のみ */}
+                                                {(isCorporate || user?.is_superuser) && (
+                                                    <button
+                                                        onClick={handleGotoCreateEvent}
+                                                        className="w-full text-left px-4 py-2 text-sm hover:bg-gray-700"
+                                                    >
+                                                        イベント作成
+                                                    </button>
+                                                )}
+
+                                                <Link to="/bookmarks" className="block px-4 py-2 text-sm hover:bg-gray-700">
+                                                    ブックマーク
+                                                </Link>
+
+                                                <Link to="/registrations" className="block px-4 py-2 text-sm hover:bg-gray-700">
+                                                    参加登録
+                                                </Link>
+                                            </div>
+
+                                            <div className="border-t border-gray-700">
+                                                <button onClick={handleLogout} className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-gray-700">
+                                                    Log out
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+
+                        {/* モバイルボタン */}
+                        <div className="md:hidden">
                             <button
-                                type="button"
-                                onClick={() => setMenuOpen((prev) => !prev)}
-                                className="w-10 h-10 rounded-full bg-gray-300 border border-gray-400 overflow-hidden"
-                                aria-label="Open menu"
-                                aria-expanded={menuOpen}
-                                aria-controls="mobile-menu"
+                                onClick={() => setMobileOpen((p) => !p)}
+                                aria-label="Toggle menu"
+                                aria-expanded={mobileOpen}
+                                className="p-2 rounded-md bg-gray-800"
                             >
-                                <img
-                                    src="https://via.placeholder.com/40"
-                                    alt="User"
-                                    className="w-full h-full object-cover"
-                                />
+                                {mobileOpen ? <X size={20} /> : <Menu size={20} />}
                             </button>
-                        ) : (
-                            // 未ログイン時はハンバーガーアイコン
-                            <button
-                                onClick={() => setMenuOpen((prev) => !prev)}
-                                aria-label="Open menu"
-                                aria-expanded={menuOpen}
-                                aria-controls="mobile-menu"
-                            >
-                                {menuOpen ? <X size={28} /> : <Menu size={28} />}
-                            </button>
-                        )}
+                        </div>
                     </div>
                 </div>
             </div>
 
-            {/* モバイル用ドロップダウンメニュー */}
-            <div
-                id="mobile-menu"
-                className={`md:hidden overflow-hidden transition-all duration-300 ${menuOpen ? "max-h-screen py-3" : "max-h-0"
-                    }`}
-            >
-                <nav className="flex flex-col gap-3 text-lg border-t border-gray-700 pt-3">
-                    {/* 既存の静的リンク */}
-                    {["About", "Contact"].map((item) => (
-                        <a
-                            key={item}
-                            href={`/${item.toLowerCase()}`}
-                            className="hover:underline decoration-purple-400 decoration-2 underline-offset-4 transition px-1"
-                            onClick={() => setMenuOpen(false)}
-                        >
-                            {item}
-                        </a>
-                    ))}
+            {/* モバイルメニュー（md未満） */}
+            <div className={`md:hidden bg-gray-800 text-white transition-max-h duration-200 overflow-hidden ${mobileOpen ? "max-h-screen py-4" : "max-h-0"}`}>
+                <div className="px-4 space-y-3">
+                    <nav className="flex flex-col gap-2">
+                        <Link to="/about" className="px-2 py-2 hover:bg-gray-700 rounded-md" onClick={() => setMobileOpen(false)}>
+                            About
+                        </Link>
+                        <Link to="/contact" className="px-2 py-2 hover:bg-gray-700 rounded-md" onClick={() => setMobileOpen(false)}>
+                            Contact
+                        </Link>
+                    </nav>
 
-                    {/* ログイン時のみ：アプリ項目を統合表示 */}
-                    {isLoggedIn && (
-                        <>
-                            <div className="border-t border-gray-700 my-1" />
-                            <button
-                                type="button"
-                                className="text-left px-1 hover:underline decoration-purple-400 decoration-2 underline-offset-4 transition"
-                                onClick={() => setMenuOpen(false)}
-                            >
-                                イベント作成
-                            </button>
-                            <button
-                                type="button"
-                                className="text-left px-1 hover:underline decoration-purple-400 decoration-2 underline-offset-4 transition"
-                                onClick={() => setMenuOpen(false)}
-                            >
-                                ブックマーク
-                            </button>
-                            <button
-                                type="button"
-                                className="text-left px-1 hover:underline decoration-purple-400 decoration-2 underline-offset-4 transition"
-                                onClick={() => setMenuOpen(false)}
-                            >
-                                参加登録
-                            </button>
-                        </>
-                    )}
+                    <div className="border-t border-gray-700 pt-3">
+                        {isAdmin && (
+                            <Link to="/admin" className="block px-2 py-2 bg-amber-600 text-black rounded-md" onClick={() => setMobileOpen(false)}>
+                                Admin
+                            </Link>
+                        )}
 
-                    {/* 検証用のログイン/ログアウト */}
-                    {!isLoggedIn ? (
-                        <button
-                            className="w-fit px-4 py-1 mt-1 border-2 border-purple-600 text-purple-600 rounded-md hover:bg-purple-600 hover:text-white transition"
-                            onClick={() => {
-                                setIsLoggedIn(true);
-                                setMenuOpen(false);
-                            }}
-                        >
-                            Log in
-                        </button>
-                    ) : (
-                        <button
-                            className="w-fit px-4 py-1 mt-1 border-2 border-purple-600 text-purple-600 rounded-md hover:bg-purple-600 hover:text-white transition"
-                            onClick={() => {
-                                setIsLoggedIn(false);
-                                setMenuOpen(false);
-                            }}
-                        >
-                            Log out
-                        </button>
-                    )}
-                </nav>
+                        {!isAuthenticated ? (
+                            <>
+                                <Link to="/admin-login" className="block px-2 py-2 mt-2 border border-amber-500 text-amber-300 rounded-md" onClick={() => setMobileOpen(false)}>
+                                    Admin
+                                </Link>
+                                <Link to="/login" className="block px-2 py-2 mt-2 border border-purple-600 text-purple-300 rounded-md" onClick={() => setMobileOpen(false)}>
+                                    Log in
+                                </Link>
+                            </>
+                        ) : (
+                            <>
+                                <div className="px-2 py-2">
+                                    <div className="font-medium">{user?.username}</div>
+                                    <div className="text-xs text-gray-400">{user?.email}</div>
+                                </div>
+
+                                {(isCorporate || user?.is_superuser) && (
+                                    <button onClick={() => { setMobileOpen(false); navigate("/events/new"); }} className="w-full text-left px-2 py-2 hover:bg-gray-700 rounded-md">
+                                        イベント作成
+                                    </button>
+                                )}
+
+                                <Link to="/bookmarks" className="block px-2 py-2 hover:bg-gray-700 rounded-md" onClick={() => setMobileOpen(false)}>
+                                    ブックマーク
+                                </Link>
+
+                                <Link to="/registrations" className="block px-2 py-2 hover:bg-gray-700 rounded-md" onClick={() => setMobileOpen(false)}>
+                                    参加登録
+                                </Link>
+
+                                <button onClick={() => { setMobileOpen(false); logout(); }} className="w-full text-left px-2 py-2 text-red-400 hover:bg-gray-700 rounded-md">
+                                    Log out
+                                </button>
+                            </>
+                        )}
+                    </div>
+                </div>
             </div>
         </header>
     );

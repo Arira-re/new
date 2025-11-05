@@ -1,3 +1,4 @@
+// 画面ルーティング定義：管理者専用ページも追加
 import { Routes, Route } from "react-router-dom";
 import Home from "../pages/main/Home";
 import About from "../pages/main/About";
@@ -5,17 +6,36 @@ import Contact from "../pages/main/Contact";
 import Test from "../pages/main/Test";
 import SignIn from "../pages/auth/Sign-in";
 import SignUp from "../pages/auth/Sign-up";
+import PasswordResetRequest from "../pages/auth/PasswordResetRequest";
+import PasswordResetConfirm from "../pages/auth/PasswordResetConfirm";
+import SignUpRe from "../pages/auth/Sign-up-re";
+
+// 管理者用
+import AdminLogin from "../pages/admin/AdminLogin";
+import AdminDashboard from "../pages/admin/AdminDashboard";
+import AdminRoute from "./AdminRoutes";
 
 function MainRoutes() {
     return (
         <Routes>
+            {/* パブリック */}
             <Route path="/" element={<Home />} />
             <Route path="/about" element={<About />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/test" element={<Test />} />
-            {/* TestRoutes */}
-            <Route path="/tsignin" element={<SignIn />} />
-            <Route path="/tsignup" element={<SignUp />} />
+
+            {/* 認証 */}
+            <Route path="/login" element={<SignIn />} />
+            <Route path="/signup" element={<SignUp />} />
+            <Route path="/password-reset" element={<PasswordResetRequest />} />
+            <Route path="/reset-password" element={<PasswordResetConfirm />} />
+            <Route path="/signup-re" element={<SignUpRe />} />
+
+            {/* 管理者専用：ログインページとダッシュボード */}
+            <Route path="/admin-login" element={<AdminLogin />} />
+            <Route element={<AdminRoute />}>
+                <Route path="/admin" element={<AdminDashboard />} />
+            </Route>
         </Routes>
     );
 }
