@@ -47,7 +47,7 @@ export default function Header() {
 
     return (
         <header className="w-full bg-gray-900 text-white">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="h-16 flex items-center justify-between">
                     {/* 左: ロゴ */}
                     <div className="flex items-center gap-8">
