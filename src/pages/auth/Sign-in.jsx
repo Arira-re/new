@@ -58,9 +58,9 @@ export default function SignIn() {
                             </label>
                             <div className="text-sm">
                                 {/* パスワードリセットへの導線 */}
-                                <a href="/password-reset" className="font-semibold text-indigo-600 hover:text-indigo-500">
+                                <Link to="/password-reset" className="font-semibold text-indigo-600 hover:text-indigo-500">
                                     パスワードをお忘れですか？
-                                </a>
+                                </Link>
                             </div>
                         </div>
                         <div className="mt-2">
@@ -89,9 +89,9 @@ export default function SignIn() {
                 </form>
                 <p className="mt-10 text-center text-sm/6 text-gray-500">
                     まだアカウントを作成していませんか？{" "}
-                    <a href="/signup" className="font-semibold text-indigo-600 hover:text-indigo-500">
+                    <Link to="/signup" className="font-semibold text-indigo-600 hover:text-indigo-500">
                         サインアップ
-                    </a>
+                    </Link>
                 </p>
             </div>
         </div>

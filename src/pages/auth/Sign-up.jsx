@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import api from "../../api/client";
 
 export default function SignUp() {
@@ -23,7 +23,6 @@ export default function SignUp() {
         setSubmitting(true);
         try {
             await api.post("/api/auth/signup/", { username, email, password });
-            // 成功したらログイン画面へ
             navigate("/signup-re", { replace: true, state: { signup: "ok" } });
         } catch (e) {
             const d = e?.response?.data;
@@ -84,9 +83,9 @@ export default function SignUp() {
 
                 <p className="mt-10 text-center text-sm/6 text-gray-500">
                     すでにアカウントをお持ちですか？{" "}
-                    <a href="/login" className="font-semibold text-indigo-600 hover:text-indigo-500">
+                    <Link to="/login" className="font-semibold text-indigo-600 hover:text-indigo-500">
                         サインイン
-                    </a>
+                    </Link>
                 </p>
             </div>
         </div>

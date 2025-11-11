@@ -1,4 +1,5 @@
 import { Helmet } from "react-helmet-async";
+import { Link } from "react-router-dom";
 import Test from "./Test.jsx";
 export default function Home() {
     return (
@@ -8,10 +9,9 @@ export default function Home() {
                 <meta name="description" content="ここはホームページのようです…たぶん" />
             </Helmet>
             <h2>ここはホームページのようです…たぶん</h2>
-            <a href="/test">Test</a>
+            <Link to="/test">Test</Link>
             <p></p>
             <Test />
         </>
     );
 }
-
