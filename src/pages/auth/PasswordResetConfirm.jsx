@@ -21,8 +21,14 @@ export default function PasswordResetConfirm() {
         setMsg(null); setErr(null);
         try {
             const { data } = await api.post("/api/auth/password-reset-confirm/", { uid, token, new_password: password });
-            setMsg(data.detail || "パスワードを更新しました。");
-            setMsg(<p>{data.detail || "パスワードを更新しました。"}<br /><a href="/login" className="font-semibold text-indigo-600 hover:text-indigo-500">ログイン画面へ</a></p>);
+            // メッセージは一度だけセットする
+            setMsg(
+                <p>
+                    {data.detail || "パスワードを更新しました。"}
+                    <br />
+                    <a href="/login" className="font-semibold text-indigo-600 hover:text-indigo-500">ログイン画面へ</a>
+                </p>
+            );
         } catch (e) {
             const d = e?.response?.data;
             setErr(Array.isArray(d?.detail) ? d.detail.join(" / ") : (d?.detail ?? "エラーが発生しました"));
@@ -45,7 +51,7 @@ export default function PasswordResetConfirm() {
                             required
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
-                            className="mt-2 block w-full rounded-md bg白 px-3 py-1.5 text-base text-gray-900 outline-1 outline-gray-300 focus:outline-2 focus:outline-indigo-600"
+                            className="mt-2 block w-full rounded-md bg-white px-3 py-1.5 text-base text-gray-900 outline-1 outline-gray-300 focus:outline-2 focus:outline-indigo-600"
                         />
                     </div>
                     <button type="submit" className="w-full rounded-md bg-indigo-600 px-3 py-1.5 text-sm/6 font-semibold text-white">
