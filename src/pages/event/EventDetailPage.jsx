@@ -1,0 +1,153 @@
+import React, { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import api from "../../api/client";
+import Seo from "../../components/Seo";
+
+export default function EventDetailPage() {
+    const { id } = useParams();
+    const [eventData, setEventData] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [err, setErr] = useState(null);
+
+    useEffect(() => {
+        (async () => {
+            setLoading(true);
+            setErr(null);
+            try {
+                const { data } = await api.get(`/api/events/${id}/`);
+                setEventData(data);
+            } catch (e) {
+                const msg =
+                    e?.response?.status === 404
+                        ? "イベントが見つかりませんでした。"
+                        : "イベントの取得に失敗しました。";
+                setErr(msg);
+            } finally {
+                setLoading(false);
+            }
+        })();
+    }, [id]);
+
+    if (loading) {
+        return <p>読み込み中...</p>;
+    }
+
+    if (err) {
+        return <p className="text-red-600">{err}</p>;
+    }
+
+    if (!eventData) {
+        return <p>イベント情報がありません。</p>;
+    }
+
+    const {
+        title,
+        body_markdown,
+        main_image,
+        organizer_username,
+        recurrence_kind,
+        tags,
+        occurrences,
+        created_at,
+        updated_at,
+    } = eventData;
+
+    const createdDate = created_at
+        ? new Date(created_at).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo" })
+        : "";
+    const updatedDate = updated_at
+        ? new Date(updated_at).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo" })
+        : "";
+
+    return (
+        <>
+            <Seo
+                title={title}
+                description={body_markdown?.slice(0, 120) || "イベント詳細"}
+            />
+
+            <article className="max-w-4xl mx-auto py-6">
+                <header className="mb-6">
+                    <h1>{title}</h1>
+                    <div className="mt-2 text-sm text-gray-600">
+                        <span>主催: {organizer_username}</span>
+                        <span className="mx-2">/</span>
+                        <span>パターン: {recurrence_kind}</span>
+                    </div>
+
+                    <div className="mt-2 flex flex-wrap gap-2">
+                        {tags?.map((tag) => (
+                            <span
+                                key={tag.id}
+                                className="inline-flex items-center rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700"
+                            >
+                                {tag.name}
+                            </span>
+                        ))}
+                    </div>
+
+                    <div className="mt-2 text-xs text-gray-500">
+                        {createdDate && <span>作成: {createdDate}</span>}
+                        {updatedDate && (
+                            <span className="ml-2">更新: {updatedDate}</span>
+                        )}
+                    </div>
+
+                    {main_image && (
+                        <div className="mt-4">
+                            {/* 同一オリジン前提でそのまま src に入れる */}
+                            <img
+                                src={main_image}
+                                alt={title}
+                                className="w-full max-h-96 object-cover rounded-md border border-gray-200"
+                            />
+                        </div>
+                    )}
+                </header>
+
+                {/* 開催情報 */}
+                {occurrences && occurrences.length > 0 && (
+                    <section className="mb-8">
+                        <h2>開催予定</h2>
+                        <div className="mt-2 space-y-2 text-sm text-gray-800">
+                            {occurrences.map((occ) => {
+                                const start = new Date(occ.start_at).toLocaleString(
+                                    "ja-JP",
+                                    { timeZone: "Asia/Tokyo" }
+                                );
+                                const end = new Date(occ.end_at).toLocaleString(
+                                    "ja-JP",
+                                    { timeZone: "Asia/Tokyo" }
+                                );
+                                return (
+                                    <div
+                                        key={occ.id}
+                                        className="rounded-md border border-gray-200 bg-white px-3 py-2"
+                                    >
+                                        <div>
+                                            {start} 〜 {end}
+                                        </div>
+                                        {occ.is_canceled && (
+                                            <div className="mt-1 text-xs text-red-600">
+                                                この回はキャンセルされています
+                                            </div>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </section>
+                )}
+
+                {/* 本文 */}
+                <section className="prose max-w-none">
+                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                        {body_markdown}
+                    </ReactMarkdown>
+                </section>
+            </article>
+        </>
+    );
+}

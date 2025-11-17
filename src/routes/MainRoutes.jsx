@@ -15,6 +15,11 @@ import AdminLogin from "../pages/admin/AdminLogin";
 import AdminDashboard from "../pages/admin/AdminDashboard";
 import AdminRoute from "./AdminRoutes";
 
+// イベント作成 / 詳細
+import EventCreatorRoute from "./EventCreatorRoutes";
+import EventCreatePage from "../pages/event/EventCreatePage";
+import EventDetailPage from "../pages/event/EventDetailPage";
+
 // HTTP ステータスページ
 import NotFoundPage from "../pages/status/NotFoundPage";
 
@@ -39,6 +44,12 @@ function MainRoutes() {
             <Route element={<AdminRoute />}>
                 <Route path="/admin" element={<AdminDashboard />} />
             </Route>
+
+            {/* イベント */}
+            <Route element={<EventCreatorRoute />}>
+                <Route path="/events/new" element={<EventCreatePage />} />
+            </Route>
+            <Route path="/events/:id" element={<EventDetailPage />} />
 
             {/* その他は 404 */}
             <Route path="*" element={<NotFoundPage />} />
