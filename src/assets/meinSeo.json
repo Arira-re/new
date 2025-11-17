@@ -1,0 +1,14 @@
+{
+    "mainSeos": [
+        {
+            "path": "/",
+            "title": "ホーム",
+            "description": "説明"
+        },
+        {
+            "path": "/about",
+            "title": "アバウト",
+            "description": "説明"
+        }
+    ]
+}

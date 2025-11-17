@@ -3,7 +3,7 @@
 // - Layout で共通のヘッダー/フッターを包み、MainRoutes にページルートを定義
 import { HelmetProvider } from "react-helmet-async";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import Layout from "./layout/Layout";
+import Layout from "./layout/MainLayout";
 import MainRoutes from "./routes/MainRoutes";
 import { AuthProvider } from "./contexts/AuthProvider";
 

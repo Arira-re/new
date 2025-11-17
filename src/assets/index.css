@@ -1,23 +1,12 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-
-@custom-variant dark (&:is(.dark *));
 @plugin "@tailwindcss/typography";
+@custom-variant dark (&:is(.dark *));
 
-/* カスタムしたスタイルの作成方法 */
-@layer components {
-
-  /* カスタム名 */
-  .custom-prose {
-    /* カスタム元 */
-    @apply prose;
-
-    /* カスタム内容 */
-    h1 {
-      @apply text-2xl;
-    }
-  }
+@utility prose{
+  @apply max-w-3xl
 }
+
 
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
@@ -136,7 +125,7 @@
   }
 }
 
-h1 {
+  h1 {
   @apply text-4xl font-bold tracking-tight my-4;
 }
 
@@ -157,5 +146,5 @@ h5 {
 }
 
 p {
-  @apply leading-relaxed my-2 text-gray-800;
+  @apply leading-relaxed my-2 text-foreground/80;
 }
