@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useAuth } from "../../contexts/useAuth";
-
+import Seo from "../../components/Seo";
 export default function AdminLogin() {
     const { adminLogin } = useAuth();
     const [username, setUsername] = useState("");
@@ -24,6 +24,9 @@ export default function AdminLogin() {
 
     return (
         <div className="flex min-h-full flex-col justify-center px-6 py-12 lg:px-8">
+            <Seo
+                title="管理者ログイン"
+            />
             <div className="sm:mx-auto sm:w-full sm:max-w-sm">
                 <h2 className="mt-10 text-center text-2xl/9 font-bold tracking-tight text-gray-900">
                     管理者ログイン

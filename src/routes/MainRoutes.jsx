@@ -15,6 +15,9 @@ import AdminLogin from "../pages/admin/AdminLogin";
 import AdminDashboard from "../pages/admin/AdminDashboard";
 import AdminRoute from "./AdminRoutes";
 
+// HTTP ステータスページ
+import NotFoundPage from "../pages/status/NotFoundPage";
+
 function MainRoutes() {
     return (
         <Routes>
@@ -36,6 +39,9 @@ function MainRoutes() {
             <Route element={<AdminRoute />}>
                 <Route path="/admin" element={<AdminDashboard />} />
             </Route>
+
+            {/* その他は 404 */}
+            <Route path="*" element={<NotFoundPage />} />
         </Routes>
     );
 }

@@ -2,6 +2,7 @@
 // - URL クエリ（uid/token）と新しいパスワードを /api/auth/password-reset-confirm/ へ送信
 import React, { useEffect, useState } from "react";
 import api from "../../api/client";
+import Seo from "../../components/Seo";
 
 export default function PasswordResetConfirm() {
     const [uid, setUid] = useState("");
@@ -37,6 +38,9 @@ export default function PasswordResetConfirm() {
 
     return (
         <div className="flex min-h-full flex-col justify-center px-6 py-12 lg:px-8">
+            <Seo
+                title="パスワードリセット確認"
+            />
             <div className="sm:mx-auto sm:w-full sm:max-w-sm">
                 <h2 className="mt-10 text-center text-2xl/9 font-bold tracking-tight text-gray-900">
                     新しいパスワードの設定

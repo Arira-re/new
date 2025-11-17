@@ -6,6 +6,7 @@ import {
     AccordionTrigger,
     AccordionContent,
 } from "@/components/ui/accordion";
+import Seo from "../../components/Seo";
 
 export default function AdminDashboard() {
     // 企業化/解除（既存）
@@ -106,6 +107,9 @@ export default function AdminDashboard() {
 
     return (
         <div className="container mx-auto max-w-4xl py-8">
+            <Seo
+                title="管理ダッシュボード"
+            />
             <h1>管理ダッシュボード</h1>
 
             <Accordion type="single" collapsible defaultValue="corporate" className="space-y-4">
