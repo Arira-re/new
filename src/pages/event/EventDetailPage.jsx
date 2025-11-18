@@ -61,6 +61,12 @@ export default function EventDetailPage() {
         ? new Date(updated_at).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo" })
         : "";
 
+    // 投稿日と更新日が異なるかどうか
+    const isUpdated =
+        created_at &&
+        updated_at &&
+        new Date(created_at).getTime() !== new Date(updated_at).getTime();
+
     return (
         <>
             <Seo
@@ -88,16 +94,16 @@ export default function EventDetailPage() {
                         ))}
                     </div>
 
+                    {/* 投稿日・更新日 */}
                     <div className="mt-2 text-xs text-gray-500">
-                        {createdDate && <span>作成: {createdDate}</span>}
-                        {updatedDate && (
-                            <span className="ml-2">更新: {updatedDate}</span>
+                        {createdDate && <span>投稿日: {createdDate}</span>}
+                        {isUpdated && updatedDate && (
+                            <span className="ml-2">更新日: {updatedDate}</span>
                         )}
                     </div>
 
                     {main_image && (
                         <div className="mt-4">
-                            {/* 同一オリジン前提でそのまま src に入れる */}
                             <img
                                 src={main_image}
                                 alt={title}
@@ -107,7 +113,6 @@ export default function EventDetailPage() {
                     )}
                 </header>
 
-                {/* 開催情報 */}
                 {occurrences && occurrences.length > 0 && (
                     <section className="mb-8">
                         <h2>開催予定</h2>
@@ -141,7 +146,6 @@ export default function EventDetailPage() {
                     </section>
                 )}
 
-                {/* 本文 */}
                 <section className="prose max-w-none">
                     <ReactMarkdown remarkPlugins={[remarkGfm]}>
                         {body_markdown}

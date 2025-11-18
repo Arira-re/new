@@ -447,13 +447,11 @@ export default function EventCreatePage() {
                                 rows={14}
                                 className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                 placeholder={`# イベント概要
-
-イベントの内容やタイムテーブル、参加方法などを Markdown で記述します。
-
-- 箇条書き
-- **強調**
-- [リンク](https://example.com)
-`}
+                                    イベントの内容やタイムテーブル、参加方法などを Markdown で記述します。
+                                    - 箇条書き
+                                    - **強調**
+                                    - [リンク](https://example.com)
+                                    `}
                             />
 
                             {/* プレビュー */}

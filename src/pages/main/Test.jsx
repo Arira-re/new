@@ -20,7 +20,7 @@ export default function Test() {
             .catch(() => setContent("読み込みに失敗しました"))
             .finally(() => setLoading((s) => ({ ...s, test: false })));
 
-        fetch("/API_Reference.md")
+        fetch("/API_REFERENCE_auth.md")
             .then((res) => (res.ok ? res.text() : Promise.reject()))
             .then((text) => setApiContent(text))
             .catch(() => setApiContent("読み込みに失敗しました"))
