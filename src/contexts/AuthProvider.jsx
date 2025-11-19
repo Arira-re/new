@@ -14,16 +14,17 @@ export function AuthProvider({ children }) {
 
     useEffect(() => {
         (async () => {
+            setLoading(true);
             try {
+                // CSRF cookie を確保（失敗しても続行）
                 try { await api.get("/api/auth/csrf/"); } catch { }
-                const hasSession = !!document.cookie.match(/(?:^|;\s*)sessionid=([^;]+)/);
-                if (hasSession) {
-                    const { data } = await api.get("/api/auth/me/");
-                    setUser(data.user);
-                } else {
-                    setUser(null);
-                }
-            } catch {
+
+                // 直接 /me/ を叩いてサーバ側のセッションを検証する
+                // ブラウザ側で sessionid が HttpOnly の場合でも Cookie は送られるため正しく判定できる
+                const { data } = await api.get("/api/auth/me/");
+                setUser(data.user);
+            } catch  {
+                // 401/403 等で未認証なら null にする
                 setUser(null);
             } finally {
                 setLoading(false);
