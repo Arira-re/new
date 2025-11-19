@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import Seo from "../../components/Seo.jsx";
+
 export default function StatusPage({
     statusCode,
     title,
@@ -8,7 +9,7 @@ export default function StatusPage({
     showBack = true,
     children,
 }) {
-    const pageTitle = `${statusCode} ${title} | new`;
+    const pageTitle = `${statusCode} ${title}`;
 
     return (
         <>

@@ -18,7 +18,9 @@ import AdminRoute from "./AdminRoutes";
 // イベント作成 / 詳細
 import EventCreatorRoute from "./EventCreatorRoutes";
 import EventCreatePage from "../pages/event/EventCreatePage";
+import EventEditPage from "../pages/event/EventEditPage";
 import EventDetailPage from "../pages/event/EventDetailPage";
+import EventListPage from "@/pages/event/EventListPage";
 
 // HTTP ステータスページ
 import NotFoundPage from "../pages/status/NotFoundPage";
@@ -46,8 +48,10 @@ function MainRoutes() {
             </Route>
 
             {/* イベント */}
+            <Route path="/events" element={<EventListPage />} />
             <Route element={<EventCreatorRoute />}>
                 <Route path="/events/new" element={<EventCreatePage />} />
+                <Route path="/events/:id/edit" element={<EventEditPage />} />
             </Route>
             <Route path="/events/:id" element={<EventDetailPage />} />
 

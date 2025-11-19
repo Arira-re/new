@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
+import ReactMDL from "../../components/MarkdownLoader";
 import remarkGfm from "remark-gfm";
 import {
     Accordion,
@@ -9,23 +10,6 @@ import {
 } from "@/components/ui/accordion";
 
 export default function Test() {
-    const [content, setContent] = useState("");
-    const [apiContent, setApiContent] = useState("");
-    const [loading, setLoading] = useState({ test: true, api: true });
-
-    useEffect(() => {
-        fetch("/file_management.md")
-            .then((res) => (res.ok ? res.text() : Promise.reject()))
-            .then((text) => setContent(text))
-            .catch(() => setContent("読み込みに失敗しました"))
-            .finally(() => setLoading((s) => ({ ...s, test: false })));
-
-        fetch("/API_REFERENCE_auth.md")
-            .then((res) => (res.ok ? res.text() : Promise.reject()))
-            .then((text) => setApiContent(text))
-            .catch(() => setApiContent("読み込みに失敗しました"))
-            .finally(() => setLoading((s) => ({ ...s, api: false })));
-    }, []);
 
     return (
         <div className="mx-auto max-w-4xl space-y-6">
@@ -35,14 +19,8 @@ export default function Test() {
                 <AccordionItem value="test">
                     <AccordionTrigger>フォルダの分類について</AccordionTrigger>
                     <AccordionContent>
-                        <div className="prose mx-auto">
-                            {loading.test ? (
-                                <p>読み込み中…</p>
-                            ) : (
-                                <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                                    {content}
-                                </ReactMarkdown>
-                            )}
+                        <div className="text-base prose mx-auto max-w-none">
+                            <ReactMDL src="/file_management.md" />
                         </div>
                     </AccordionContent>
                 </AccordionItem>
@@ -51,13 +29,15 @@ export default function Test() {
                     <AccordionTrigger>API Reference</AccordionTrigger>
                     <AccordionContent>
                         <div className="text-base prose mx-auto max-w-none">
-                            {loading.api ? (
-                                <p>読み込み中…</p>
-                            ) : (
-                                <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                                    {apiContent}
-                                </ReactMarkdown>
-                            )}
+                            <ReactMDL src="/API_REFERENCE_auth.md" />
+                        </div>
+                    </AccordionContent>
+                </AccordionItem>
+                <AccordionItem value="rules">
+                    <AccordionTrigger>Gitルール</AccordionTrigger>
+                    <AccordionContent>
+                        <div className="text-base prose mx-auto max-w-none">
+                            <ReactMDL src="/Git_Management.md" />
                         </div>
                     </AccordionContent>
                 </AccordionItem>

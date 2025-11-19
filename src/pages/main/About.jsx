@@ -1,4 +1,3 @@
-import { Helmet } from "react-helmet-async";
 import Seo from "../../components/Seo.jsx";
 export default function About() {
     return (
