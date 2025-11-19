@@ -4,32 +4,41 @@ import api from "../api/client";
 import { useNavigate } from "react-router-dom";
 
 /**
-* AuthProvider: コンポーネントだけをエクスポートするファイルにする
-* - ここではコンテキスト値の生成と AuthContext.Provider のラップだけを行う
-*/
+ * AuthProvider: コンポーネントだけをエクスポートするファイル
+ */
 export function AuthProvider({ children }) {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
     const navigate = useNavigate();
 
     useEffect(() => {
-        (async () => {
+        const initAuth = async () => {
+            setLoading(true);
+
             try {
-                try { await api.get("/api/auth/csrf/"); } catch { }
-                const hasSession = !!document.cookie.match(/(?:^|;\s*)sessionid=([^;]+)/);
-                if (hasSession) {
+                // 1. CSRF
+                try {
+                    await api.get("/api/auth/csrf/");
+                } catch {
+                    setUser(null);
+                    return;
+                }
+
+                // 2. /me
+                try {
                     const { data } = await api.get("/api/auth/me/");
                     setUser(data.user);
-                } else {
+                } catch {
                     setUser(null);
                 }
-            } catch {
-                setUser(null);
             } finally {
                 setLoading(false);
             }
-        })();
+        };
+
+        initAuth();
     }, []);
+
 
     const fetchMeAndRedirect = async (redirectTo) => {
         const { data } = await api.get("/api/auth/me/");
@@ -59,14 +68,21 @@ export function AuthProvider({ children }) {
         }
     };
 
-    const accountType = user?.account_type ||
-        (user?.is_superuser ? "admin" : ((user?.groups || []).includes("corporate") ? "corporate" : "general"));
+    const accountType =
+        user?.account_type ||
+        (user?.is_superuser
+            ? "admin"
+            : (user?.groups || []).includes("corporate")
+                ? "corporate"
+                : "general");
 
-    const caps = user?.capabilities || (
-        accountType === "admin" ? ["bookmark", "register", "event:create"]
-            : accountType === "corporate" ? ["bookmark", "register", "event:create"]
-                : ["bookmark", "register"]
-    );
+    const caps =
+        user?.capabilities ||
+        (accountType === "admin"
+            ? ["bookmark", "register", "event:create"]
+            : accountType === "corporate"
+                ? ["bookmark", "register", "event:create"]
+                : ["bookmark", "register"]);
 
     const value = {
         user,

@@ -9,6 +9,7 @@ import SignUp from "../pages/auth/Sign-up";
 import PasswordResetRequest from "../pages/auth/PasswordResetRequest";
 import PasswordResetConfirm from "../pages/auth/PasswordResetConfirm";
 import SignUpRe from "../pages/auth/Sign-up-re";
+import EventListPage from "../pages/event/EventListPage";
 
 // 管理者用
 import AdminLogin from "../pages/admin/AdminLogin";
@@ -19,6 +20,7 @@ import AdminRoute from "./AdminRoutes";
 import EventCreatorRoute from "./EventCreatorRoutes";
 import EventCreatePage from "../pages/event/EventCreatePage";
 import EventDetailPage from "../pages/event/EventDetailPage";
+import EventEditPage from "../pages/event/EventEditPage";
 
 // HTTP ステータスページ
 import NotFoundPage from "../pages/status/NotFoundPage";
@@ -31,6 +33,9 @@ function MainRoutes() {
             <Route path="/about" element={<About />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/test" element={<Test />} />
+
+            {/* イベント一覧 */}
+            <Route path="/events" element={<EventListPage />} />
 
             {/* 認証 */}
             <Route path="/login" element={<SignIn />} />
@@ -48,6 +53,7 @@ function MainRoutes() {
             {/* イベント */}
             <Route element={<EventCreatorRoute />}>
                 <Route path="/events/new" element={<EventCreatePage />} />
+                <Route path="/events/:id/edit" element={<EventEditPage />} />
             </Route>
             <Route path="/events/:id" element={<EventDetailPage />} />
 

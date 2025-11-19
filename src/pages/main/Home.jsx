@@ -11,6 +11,7 @@ export default function Home() {
             />
             <h2>ここはホームページのようです…たぶん</h2>
             <Link to="/test">Test</Link>
+            <Link to="/events">イベント一覧ページへ</Link>
             <p></p>
             <Test />
         </>
