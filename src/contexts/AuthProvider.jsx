@@ -11,6 +11,7 @@ export function AuthProvider({ children }) {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
     const navigate = useNavigate();
+    
 
     useEffect(() => {
         (async () => {
@@ -69,6 +70,10 @@ export function AuthProvider({ children }) {
                 : ["bookmark", "register"]
     );
 
+    const updateUser = (patch) => {
+        setUser((prev) => (prev ? { ...prev, ...patch } : prev));
+    };
+
     const value = {
         user,
         loading,
@@ -80,6 +85,7 @@ export function AuthProvider({ children }) {
         login,
         adminLogin,
         logout,
+        updateUser,
     };
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

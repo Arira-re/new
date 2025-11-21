@@ -1,7 +1,5 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import api from "../../api/client";
 import Seo from "../../components/Seo";
 
@@ -27,26 +25,21 @@ export default function EventCreatePage() {
     const navigate = useNavigate();
 
     const [title, setTitle] = useState("");
-    const [bodyMarkdown, setBodyMarkdown] = useState("");
     const [recurrenceKind, setRecurrenceKind] = useState("single");
-    const [tagInput, setTagInput] = useState("");
-    const [isPublished, setIsPublished] = useState(false);
 
     // single 用
     const [singleStart, setSingleStart] = useState("");
     const [singleEnd, setSingleEnd] = useState("");
 
-    // multi_dates 用（簡易に「行を追加」していく）
-    const [multiDates, setMultiDates] = useState([
-        { start: "", end: "" },
-    ]);
+    // multi_dates 用
+    const [multiDates, setMultiDates] = useState([{ start: "", end: "" }]);
 
     // simple_weekly 用
     const [patternType, setPatternType] = useState("weekly");
     const [weekdayList, setWeekdayList] = useState(["SA", "SU"]);
     const [startTime, setStartTime] = useState("12:00");
     const [endTime, setEndTime] = useState("20:00");
-    const [weekOfMonthList, setWeekOfMonthList] = useState([2]); // monthly_by_week 用
+    const [weekOfMonthList, setWeekOfMonthList] = useState([2]);
     const [endDate, setEndDate] = useState("");
 
     const [submitting, setSubmitting] = useState(false);
@@ -54,17 +47,13 @@ export default function EventCreatePage() {
 
     const handleToggleWeekday = (value) => {
         setWeekdayList((prev) =>
-            prev.includes(value)
-                ? prev.filter((v) => v !== value)
-                : [...prev, value]
+            prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value]
         );
     };
 
     const handleToggleWeekOfMonth = (num) => {
         setWeekOfMonthList((prev) =>
-            prev.includes(num)
-                ? prev.filter((v) => v !== num)
-                : [...prev, num]
+            prev.includes(num) ? prev.filter((v) => v !== num) : [...prev, num]
         );
     };
 
@@ -83,17 +72,14 @@ export default function EventCreatePage() {
     };
 
     const buildPayload = () => {
-        const tagList = tagInput
-            .split(",")
-            .map((name) => name.trim())
-            .filter(Boolean);
-
+        // Create では本文・タグは一切送らない
+        // body_markdown は最低限のプレースホルダで良ければここで埋めてもいい（空でもOKなら送らないでもよい）
         const base = {
             title,
-            body_markdown: bodyMarkdown,
+            body_markdown: "",          // ひとまず空。Editでちゃんと書いてもらう
             recurrence_kind: recurrenceKind,
-            tags: tagList,
-            is_published: isPublished,
+            tags: [],                   // TagMixin の仕様上、空配列を送っておく
+            is_published: false,        // ここが重要：必ず非公開で作成する
         };
 
         if (recurrenceKind === "single") {
@@ -146,8 +132,9 @@ export default function EventCreatePage() {
             const payload = buildPayload();
             const { data } = await api.post("/api/events/create/", payload);
 
-            // 作成後は詳細ページへ
-            navigate(`/events/${data.id}`, { replace: true });
+            // 作成直後は必ず非公開の下書き状態として、
+            // 本文・タグ・公開フラグ・本文画像は Edit ページで編集してもらう
+            navigate(`/events/${data.id}/edit`, { replace: true });
         } catch (e) {
             const d = e?.response?.data;
             if (d && typeof d === "object") {
@@ -170,7 +157,7 @@ export default function EventCreatePage() {
         <>
             <Seo
                 title="イベント作成"
-                description="イベントを作成します。Markdown 対応の本文と開催パターンを設定できます。"
+                description="イベントの基本情報（タイトルと開催パターン・日程）を作成します。本文やタグは作成後に編集します。"
             />
 
             <div className="max-w-4xl mx-auto py-6">
@@ -207,7 +194,7 @@ export default function EventCreatePage() {
                         </select>
                     </div>
 
-                    {/* パターンごとの入力 */}
+                    {/* パターンごとの入力（今までのまま） */}
                     {recurrenceKind === "single" && (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
@@ -402,76 +389,6 @@ export default function EventCreatePage() {
                         </div>
                     )}
 
-                    {/* タグ（カンマ区切り） */}
-                    <div>
-                        <label className="block text-sm font-medium text-gray-900 mb-1">
-                            タグ
-                        </label>
-                        <input
-                            type="text"
-                            value={tagInput}
-                            onChange={(e) => setTagInput(e.target.value)}
-                            placeholder="例: 勉強会, オンライン, 初心者歓迎"
-                            className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-base text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                        />
-                        <p className="mt-1 text-xs text-gray-500">
-                            カンマ区切りで複数のタグを入力できます。
-                        </p>
-                    </div>
-
-                    {/* 公開フラグ */}
-                    <div className="flex items-center gap-2">
-                        <input
-                            id="is_published"
-                            type="checkbox"
-                            checked={isPublished}
-                            onChange={(e) => setIsPublished(e.target.checked)}
-                            className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
-                        />
-                        <label htmlFor="is_published" className="text-sm text-gray-900">
-                            作成と同時に公開する
-                        </label>
-                    </div>
-
-                    {/* 本文（Markdown 入力 + プレビュー） */}
-                    <div>
-                        <label className="block text-sm font-medium text-gray-900 mb-1">
-                            本文（Markdown対応）
-                        </label>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {/* 編集エリア */}
-                            <textarea
-                                value={bodyMarkdown}
-                                onChange={(e) => setBodyMarkdown(e.target.value)}
-                                rows={14}
-                                className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                placeholder={`# イベント概要
-                                    イベントの内容やタイムテーブル、参加方法などを Markdown で記述します。
-                                    - 箇条書き
-                                    - **強調**
-                                    - [リンク](https://example.com)
-                                    `}
-                            />
-
-                            {/* プレビュー */}
-                            <div className="border border-gray-200 rounded-md bg-white p-3 overflow-auto">
-                                <p className="text-xs text-gray-500 mb-2">プレビュー</p>
-                                <div className="prose max-w-none">
-                                    {bodyMarkdown ? (
-                                        <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                                            {bodyMarkdown}
-                                        </ReactMarkdown>
-                                    ) : (
-                                        <p className="text-gray-400 text-sm">
-                                            Markdown のプレビューがここに表示されます。
-                                        </p>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
                     {/* エラー表示 */}
                     {err && (
                         <div className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm whitespace-pre-line text-red-800">
@@ -493,7 +410,7 @@ export default function EventCreatePage() {
                             disabled={submitting}
                             className="inline-flex items-center justify-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
                         >
-                            {submitting ? "作成中..." : "イベントを作成する"}
+                            {submitting ? "作成中..." : "下書きを作成して本文を編集する"}
                         </button>
                     </div>
                 </form>

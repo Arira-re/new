@@ -778,3 +778,174 @@ API ではありませんが、イベント機能に関係する管理コマン�
 
 この API リファレンスは現在のコードベース（`apps/auth`, `apps/api`, `apps/event`）に対応しています。  
 エンドポイントやレスポンス形式を変更した場合は、このファイルも必ず更新してください。
+
+
+# API リファレンス差分（新規・変更分のみ）
+
+このファイルは、既存の API リファレンスから **今回の新機能で増えた／変わった部分だけ** をまとめた差分です。
+
+---
+
+## 1. 認証・ユーザー関連の追加機能
+
+### 1-1. ユーザーアイコンアップロード
+
+- **URL**: `POST /api/auth/me/icon/`
+- **認証**: 必要（ログインユーザー）
+- **説明**: 自分のアイコン画像をアップロード／変更する。
+
+- **リクエスト**
+  - Content-Type: `multipart/form-data`
+  - フィールド:
+    - `icon_image`: 画像ファイル（jpg / jpeg / png, 最大 3MB, 最大 512x512）
+
+```http
+POST /api/auth/me/icon/ HTTP/1.1
+Content-Type: multipart/form-data; boundary=...
+
+--boundary
+Content-Disposition: form-data; name="icon_image"; filename="icon.png"
+Content-Type: image/png
+
+<binary>
+--boundary--
+```
+
+- **レスポンス（成功 200）**
+
+```json
+{
+  "icon_url": "https://example.com/media/users/1/icon/icon.png"
+}
+```
+
+- **バリデーション**
+  - ファイルサイズ > 3MB → 400
+  - 画像でない／512x512 を超える → 400  
+    （モデルレベルの validator `validate_icon_image_file`）
+
+---
+
+## 2. イベント機能の追加・拡張
+
+### 2-1. 本文内画像アップロード API（新規）
+
+- **URL**: `POST /api/events/<pk>/body-images/`
+- **認証**: 必要（`IsAuthenticated` + `IsEventOrganizer`）
+- **説明**: Markdown 本文中に埋め込む画像（`EventBodyImage`）をアップロード。
+
+- **リクエスト**
+  - Content-Type: `multipart/form-data`
+  - パスパラメータ:
+    - `pk`: 対象イベント ID
+  - フィールド:
+    - `image`: 画像ファイル（イベント画像用バリデーション適用）
+    - `alt_text`（任意）: 代替テキスト
+
+- **レスポンス（成功 201）**
+
+```json
+{
+  "id": 3,
+  "event": 1,
+  "image": "/media/events/1/body/bodyimg.png",
+  "alt_text": "本文用画像",
+  "order": 2,
+  "image_url": "https://example.com/media/events/1/body/bodyimg.png"
+}
+```
+
+- **仕様メモ**
+  - `order` はイベントごとに 0,1,2,... の連番として自動採番（既存の最大 order + 1）。
+  - `image_url` は絶対 URL（`request.build_absolute_uri`）で返却。
+  - 権限:
+    - 該当イベントの `organizer` 本人のみアップロード可能（`IsEventOrganizer`）。
+
+---
+
+### 2-2. イベント本文内画像モデルの追加
+
+API というよりレスポンス構造への影響として、新モデル `EventBodyImage` が追加されています。
+
+- **モデル概要**
+
+```python
+class EventBodyImage(models.Model):
+    event = models.ForeignKey(Event, related_name="body_images", ...)
+    image = models.ImageField(upload_to="events/<event_id>/body/...", validators=[...])
+    alt_text = models.CharField(max_length=255, blank=True)
+    order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+```
+
+- **シリアライザ**
+
+```python
+class EventBodyImageSerializer(serializers.ModelSerializer):
+    image_url = serializers.SerializerMethodField(read_only=True)
+    ...
+```
+
+- **影響**
+  - 将来的に「イベント詳細 API の拡張時」に `body_images` を含めることで、
+    エディタ側で本文内画像の一覧表示・並び替えなどが可能になります（現状の詳細レスポンスには未同梱）。
+
+---
+
+### 2-3. simple_weekly イベントの occurrence 自動生成（管理コマンド）
+
+※ HTTP API ではありませんが、イベント動作に関わる新機能です。
+
+- **コマンド**: `python manage.py generate_event_occurrences`
+- **対象**:
+  - `Event.recurrence_kind = "simple_weekly"`
+  - かつ `is_published = True`
+- **動作概要**:
+  1. `month_range_for_now()` で「今月1日〜再来月1日」の範囲を取得。
+  2. 各イベントごとに:
+     - `simple_recurrence_config` から
+       - `pattern_type` (`weekly` / `monthly_by_week`)
+       - `weekday_list`
+       - `start_time` / `end_time`
+       - `end_date`
+       を読み込む。
+     - 既存 `EventOccurrence` の最大 `start_at` 以降のみを生成し、重複作成を回避。
+     - `build_simple_weekly_occurrences_for_event()` を利用して occurrence を生成。
+     - `EventOccurrence.objects.bulk_create()` で一括作成。
+     - `compute_comment_open_windows_for_event(event)` を呼び出して、コメント開放期間を再計算。
+
+- **コメント開放期間ロジック（抜粋）**
+  - 各 occurrence ごとに:
+    - `comment_open_start` = 開始 1 時間前（ローカルタイム → UTC）
+  - 「連続日」とみなせる occurrence 群ごとに:
+    - 最後の occurrence の終了日の 23:59 まで `comment_open_end` を揃えて設定。
+  - まとめて `bulk_update`。
+
+---
+
+## 3. 既存 API の仕様補足・微修正
+
+### 3-1. イベント一覧 API の人気順ソート（popular）の仕様補足
+
+- **URL**: `GET /api/events/`
+- **クエリ**: `sort=popular`
+- **現仕様補足**:
+  - `EventPageView` モデル新設により、`popular` ソート時の内部ロジックが以下のように明確化された。
+    - 直近 7 日間（当日含む）の `EventPageView.count` 合計を `pv_7days` として計算。
+    - `order_by("-pv_7days", "-created_at")` でソート。
+    - `EventPageView` は `EventDetailView` アクセス時に以下の仕様で更新:
+      - 同一セッション & 同一日付に対しては 1 回だけカウント。
+      - それ以上のアクセスはカウントしない（セッションキーで制御）。
+
+---
+
+## 4. 影響まとめ（フロント実装観点）
+
+- 新しくフロントから叩ける API:
+  - `POST /api/auth/me/icon/`
+  - `POST /api/events/<pk>/body-images/`
+- バックグラウンドでの仕様追加（フロントの見え方に影響するもの）:
+  - simple_weekly イベントの occurrence 自動生成コマンド
+  - Event の人気順判定に `EventPageView` を利用（一覧 `sort=popular` の精度向上）
+
+既存のログイン / サインアップ / イベント作成・編集・削除 API の URL・基本的な入出力は、前回のリファレンスから変更ありません。

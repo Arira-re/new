@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -23,6 +23,11 @@ export default function EventEditPage() {
     const [submitting, setSubmitting] = useState(false);
     const [err, setErr] = useState(null);
 
+    // 本文画像アップロード用
+    const fileInputRef = useRef(null);
+    const [imageUploading, setImageUploading] = useState(false);
+    const [imageUploadError, setImageUploadError] = useState(null);
+
     // 初期ロード：既存イベントを取得
     useEffect(() => {
         (async () => {
@@ -35,11 +40,9 @@ export default function EventEditPage() {
                 setIsPublished(!!data.is_published);
                 setRecurrenceKind(data.recurrence_kind || "");
 
-                // tags: EventTagSerializer の配列 → "name" をカンマ区切りで編集 UI に入れる
                 const names = (data.tags || []).map((t) => t.name);
                 setTagInput(names.join(", "));
 
-                // 日程は編集不可なので簡易表示用に整形（必要なければ削って OK）
                 const occs = (data.occurrences || []).map((occ) => ({
                     id: occ.id,
                     start_at: occ.start_at,
@@ -66,11 +69,12 @@ export default function EventEditPage() {
             .map((name) => name.trim())
             .filter(Boolean);
 
+        // backend 側は tags_input を受けるのでここだけ注意
         return {
             title,
             body_markdown: bodyMarkdown,
             is_published: isPublished,
-            tags: tagList,
+            tags_input: tagList,
         };
     };
 
@@ -82,7 +86,6 @@ export default function EventEditPage() {
         try {
             const payload = buildPayload();
             await api.patch(`/api/events/${id}/edit/`, payload);
-            // 成功したら詳細に戻る
             navigate(`/events/${id}`, { replace: true });
         } catch (e) {
             const d = e?.response?.data;
@@ -99,6 +102,61 @@ export default function EventEditPage() {
             }
         } finally {
             setSubmitting(false);
+        }
+    };
+
+    // === 本文用画像アップロード ===
+
+    const handleClickImageUpload = () => {
+        setImageUploadError(null);
+        if (fileInputRef.current) {
+            fileInputRef.current.click();
+        }
+    };
+
+    const handleChangeImageFile = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        setImageUploadError(null);
+        setImageUploading(true);
+        try {
+            const formData = new FormData();
+            formData.append("image", file);
+            // alt_text を別途入力させたい場合はフォームを増やす。今は空でOK。
+            // formData.append("alt_text", altText);
+
+            const { data } = await api.post(
+                `/api/events/${id}/body-images/`,
+                formData,
+                {
+                    headers: { "Content-Type": "multipart/form-data" },
+                }
+            );
+
+            if (data.image_url) {
+                const altText = data.alt_text || "";
+                const markdownToInsert = `\n\n![${altText}](${data.image_url})\n\n`;
+                setBodyMarkdown((prev) => (prev || "") + markdownToInsert);
+            }
+        } catch (e) {
+            const d = e?.response?.data;
+            if (d && typeof d === "object") {
+                const lines = [];
+                Object.entries(d).forEach(([field, msgs]) => {
+                    const joined = Array.isArray(msgs) ? msgs.join(" / ") : String(msgs);
+                    lines.push(`${field}: ${joined}`);
+                });
+                setImageUploadError(lines.join("\n"));
+            } else {
+                const msg =
+                    e?.response?.data?.detail ||
+                    "本文用画像のアップロードに失敗しました。";
+                setImageUploadError(Array.isArray(msg) ? msg.join(" / ") : msg);
+            }
+        } finally {
+            setImageUploading(false);
+            e.target.value = "";
         }
     };
 
@@ -194,11 +252,37 @@ export default function EventEditPage() {
 
                     {/* 本文（Markdown 入力 + プレビュー） */}
                     <div>
-                        <label className="block text-sm font-medium text-gray-900 mb-1">
-                            本文（Markdown対応）
-                        </label>
+                        <div className="flex items-center justify-between mb-1">
+                            <label className="block text-sm font-medium text-gray-900">
+                                本文（Markdown対応）
+                            </label>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {/* 本文画像アップロードボタン */}
+                            <button
+                                type="button"
+                                onClick={handleClickImageUpload}
+                                disabled={imageUploading}
+                                className="inline-flex items-center justify-center rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                            >
+                                {imageUploading ? "画像アップロード中..." : "画像をアップロードして挿入"}
+                            </button>
+                        </div>
+
+                        {/* 画像アップロード用 hidden input */}
+                        <input
+                            ref={fileInputRef}
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={handleChangeImageFile}
+                        />
+                        {imageUploadError && (
+                            <p className="mt-1 text-xs text-red-600 whitespace-pre-line">
+                                {imageUploadError}
+                            </p>
+                        )}
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-1">
                             {/* 編集エリア */}
                             <textarea
                                 value={bodyMarkdown}

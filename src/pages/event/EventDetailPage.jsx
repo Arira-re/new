@@ -50,12 +50,12 @@ export default function EventDetailPage() {
         recurrence_kind,
         tags,
         occurrences,
-        created_at,
         updated_at,
+        public_at,
     } = eventData;
 
-    const createdDate = created_at
-        ? new Date(created_at).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo" })
+    const createdDate = public_at
+        ? new Date(public_at).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo" })
         : "";
     const updatedDate = updated_at
         ? new Date(updated_at).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo" })
@@ -63,9 +63,9 @@ export default function EventDetailPage() {
 
     // 投稿日と更新日が異なるかどうか
     const isUpdated =
-        created_at &&
+        public_at &&
         updated_at &&
-        new Date(created_at).getTime() !== new Date(updated_at).getTime();
+        new Date(public_at).getTime() !== new Date(updated_at).getTime();
 
     return (
         <>
