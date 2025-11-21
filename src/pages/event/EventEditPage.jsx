@@ -34,7 +34,7 @@ export default function EventEditPage() {
             setLoading(true);
             setInitialLoadError(null);
             try {
-                const { data } = await api.get(`/api/events/${id}/`);
+                const { data } = await api.get(`/api/events/${id}/edit/`);
                 setTitle(data.title || "");
                 setBodyMarkdown(data.body_markdown || "");
                 setIsPublished(!!data.is_published);
@@ -85,7 +85,7 @@ export default function EventEditPage() {
 
         try {
             const payload = buildPayload();
-            await api.patch(`/api/events/${id}/edit/`, payload);
+            await api.patch(`/api/events/${id}/update/`, payload);
             navigate(`/events/${id}`, { replace: true });
         } catch (e) {
             const d = e?.response?.data;
@@ -245,7 +245,7 @@ export default function EventEditPage() {
                             onChange={(e) => setIsPublished(e.target.checked)}
                             className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
                         />
-                        <label htmlFor="is_published" className="text-sm text-gray-900">
+                        <label htmlFor="is_published" className="font-medium text-gray-900">
                             公開する
                         </label>
                     </div>

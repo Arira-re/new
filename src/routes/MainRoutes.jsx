@@ -51,8 +51,8 @@ function MainRoutes() {
             <Route path="/events" element={<EventListPage />} />
             <Route element={<EventCreatorRoute />}>
                 <Route path="/events/new" element={<EventCreatePage />} />
-                <Route path="/events/:id/edit" element={<EventEditPage />} />
             </Route>
+            <Route path="/events/:id/edit" element={<EventEditPage />} />
             <Route path="/events/:id" element={<EventDetailPage />} />
 
             {/* その他は 404 */}
