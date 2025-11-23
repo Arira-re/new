@@ -1,9 +1,94 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import {
+    MDXEditor,
+    headingsPlugin,
+    listsPlugin,
+    linkPlugin,
+    quotePlugin,
+    markdownShortcutPlugin,
+    thematicBreakPlugin,
+    codeBlockPlugin,
+    codeMirrorPlugin,
+    toolbarPlugin,
+    BoldItalicUnderlineToggles,
+    BlockTypeSelect,
+    ListsToggle,
+    UndoRedo,
+    Separator,
+    CreateLink,
+    imagePlugin,
+    DiffSourceToggleWrapper,
+    InsertImage,
+    InsertCodeBlock,
+    InsertThematicBreak,
+} from "@mdxeditor/editor";
+import { linkDialogPlugin, diffSourcePlugin } from "@mdxeditor/editor";
+import "@mdxeditor/editor/style.css";
 import api from "../../api/client";
 import Seo from "../../components/Seo";
+
+function BlockTypeSelectJapanese() {
+    // 簡易翻訳マップ(これほかにも流用できそう)
+    const translations = {
+        "Paragraph": "テキスト",
+        "Heading 1": "見出し 1",
+        "Heading 2": "見出し 2",
+        "Heading 3": "見出し 3",
+        "Heading 4": "見出し 4",
+        "Heading 5": "見出し 5",
+        "Heading 6": "見出し 6",
+        "Quote": "引用",
+        "Code Block": "コードブロック",
+        "Bulleted List": "箇条書き",
+        "Numbered List": "番号付きリスト",
+        // ライブラリが別の語を使っている場合はここに追加
+        "Normal": "標準",
+    };
+
+    useEffect(() => {
+        // テキストノードを走査して置換するヘルパー
+        const replaceTexts = (root = document.body) => {
+            // テキストノードだけを列挙してチェックする（英語の完全一致で置換）
+            const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+            const nodesToUpdate = [];
+            while (walker.nextNode()) {
+                const node = walker.currentNode;
+                const text = node.nodeValue && node.nodeValue.trim();
+                if (!text) continue;
+                // マップに完全一致する場合のみ置換（部分一致だと誤置換の可能性があるため）
+                if (translations[text]) {
+                    nodesToUpdate.push({ node, newText: translations[text] });
+                }
+            }
+            nodesToUpdate.forEach(({ node, newText }) => {
+                // node はテキストノードなので、親要素のテキストを安全に置き換える
+                node.nodeValue = node.nodeValue.replace(node.nodeValue.trim(), newText);
+            });
+        };
+
+        // 最初に一度実行
+        replaceTexts();
+
+        // MutationObserver でエディタの DOM 変化を監視して、ドロップダウン表示時などにも対応
+        const observer = new MutationObserver((mutations) => {
+            // 変更ごとに差し替えを試みる（パフォーマンス上問題があれば監視対象を絞る）
+            replaceTexts();
+        });
+
+        observer.observe(document.body, {
+            childList: true,
+            subtree: true,
+            characterData: true,
+        });
+
+        // 解除
+        return () => observer.disconnect();
+    }, []);
+
+    // 実際の UI は既存の BlockTypeSelect をそのままレンダリングする（見た目を差し替えるのみ）
+    return <BlockTypeSelect />;
+}
 
 export default function EventEditPage() {
     const { id } = useParams();
@@ -23,12 +108,8 @@ export default function EventEditPage() {
     const [submitting, setSubmitting] = useState(false);
     const [err, setErr] = useState(null);
 
-    // 本文画像アップロード用
-    const fileInputRef = useRef(null);
-    const [imageUploading, setImageUploading] = useState(false);
-    const [imageUploadError, setImageUploadError] = useState(null);
+    const editorRef = useRef(null);
 
-    // 初期ロード：既存イベントを取得
     useEffect(() => {
         (async () => {
             setLoading(true);
@@ -39,10 +120,8 @@ export default function EventEditPage() {
                 setBodyMarkdown(data.body_markdown || "");
                 setIsPublished(!!data.is_published);
                 setRecurrenceKind(data.recurrence_kind || "");
-
                 const names = (data.tags || []).map((t) => t.name);
                 setTagInput(names.join(", "));
-
                 const occs = (data.occurrences || []).map((occ) => ({
                     id: occ.id,
                     start_at: occ.start_at,
@@ -63,16 +142,25 @@ export default function EventEditPage() {
         })();
     }, [id]);
 
-    const buildPayload = () => {
+    const uploadBodyImage = async (eventId, file) => {
+        const formData = new FormData();
+        formData.append("image", file);
+        const { data } = await api.post(
+            `/api/events/${eventId}/body-images/`,
+            formData,
+            { headers: { "Content-Type": "multipart/form-data" } }
+        );
+        return data.image_url;
+    };
+
+    const buildPayload = (finalMarkdown) => {
         const tagList = tagInput
             .split(",")
             .map((name) => name.trim())
             .filter(Boolean);
-
-        // backend 側は tags_input を受けるのでここだけ注意
         return {
             title,
-            body_markdown: bodyMarkdown,
+            body_markdown: finalMarkdown,
             is_published: isPublished,
             tags_input: tagList,
         };
@@ -82,9 +170,8 @@ export default function EventEditPage() {
         e.preventDefault();
         setErr(null);
         setSubmitting(true);
-
         try {
-            const payload = buildPayload();
+            const payload = buildPayload(bodyMarkdown);
             await api.patch(`/api/events/${id}/update/`, payload);
             navigate(`/events/${id}`, { replace: true });
         } catch (e) {
@@ -105,80 +192,19 @@ export default function EventEditPage() {
         }
     };
 
-    // === 本文用画像アップロード ===
-
-    const handleClickImageUpload = () => {
-        setImageUploadError(null);
-        if (fileInputRef.current) {
-            fileInputRef.current.click();
-        }
-    };
-
-    const handleChangeImageFile = async (e) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-
-        setImageUploadError(null);
-        setImageUploading(true);
-        try {
-            const formData = new FormData();
-            formData.append("image", file);
-            // alt_text を別途入力させたい場合はフォームを増やす。今は空でOK。
-            // formData.append("alt_text", altText);
-
-            const { data } = await api.post(
-                `/api/events/${id}/body-images/`,
-                formData,
-                {
-                    headers: { "Content-Type": "multipart/form-data" },
-                }
-            );
-
-            if (data.image_url) {
-                const altText = data.alt_text || "";
-                const markdownToInsert = `\n\n![${altText}](${data.image_url})\n\n`;
-                setBodyMarkdown((prev) => (prev || "") + markdownToInsert);
-            }
-        } catch (e) {
-            const d = e?.response?.data;
-            if (d && typeof d === "object") {
-                const lines = [];
-                Object.entries(d).forEach(([field, msgs]) => {
-                    const joined = Array.isArray(msgs) ? msgs.join(" / ") : String(msgs);
-                    lines.push(`${field}: ${joined}`);
-                });
-                setImageUploadError(lines.join("\n"));
-            } else {
-                const msg =
-                    e?.response?.data?.detail ||
-                    "本文用画像のアップロードに失敗しました。";
-                setImageUploadError(Array.isArray(msg) ? msg.join(" / ") : msg);
-            }
-        } finally {
-            setImageUploading(false);
-            e.target.value = "";
-        }
-    };
-
-    if (loading) {
-        return <p>読み込み中...</p>;
-    }
-
-    if (initialLoadError) {
-        return <p className="text-red-600">{initialLoadError}</p>;
-    }
+    if (loading) return <p className="text-sm text-gray-600">読み込み中...</p>;
+    if (initialLoadError) return <p className="text-red-600">{initialLoadError}</p>;
 
     return (
         <>
             <Seo
                 title="イベント編集"
-                description="既存のイベント内容を編集します。開催パターンと日程は編集できません。"
+                description="既存イベントの本文や公開設定を更新します。"
             />
-
             <div className="max-w-4xl mx-auto py-6">
-                <h1>イベント編集</h1>
+                <h1 className="text-2xl font-semibold mb-4">イベント編集</h1>
 
-                {/* 開催パターン・日程（読み取り専用） */}
+                {/* 開催パターン・日程（従来のボックス表示） */}
                 <div className="mb-6 rounded-md border border-gray-200 bg-white p-4 text-sm text-gray-700">
                     <div className="mb-2">
                         <span className="font-semibold">開催パターン: </span>
@@ -195,7 +221,9 @@ export default function EventEditPage() {
                                     return (
                                         <div key={occ.id}>
                                             {start} 〜 {end}
-                                            {occ.is_canceled && <span className="ml-1 text-red-500">(キャンセル)</span>}
+                                            {occ.is_canceled && (
+                                                <span className="ml-1 text-red-500">(キャンセル)</span>
+                                            )}
                                         </div>
                                     );
                                 })}
@@ -216,10 +244,11 @@ export default function EventEditPage() {
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
                             className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-base text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                            placeholder="イベントタイトル"
                         />
                     </div>
 
-                    {/* タグ（カンマ区切り） */}
+                    {/* タグ */}
                     <div>
                         <label className="block text-sm font-medium text-gray-900 mb-1">
                             タグ
@@ -228,11 +257,11 @@ export default function EventEditPage() {
                             type="text"
                             value={tagInput}
                             onChange={(e) => setTagInput(e.target.value)}
-                            placeholder="例: 勉強会, オンライン, 初心者歓迎"
+                            placeholder="例: 勉強会, オンライン"
                             className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-base text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                         />
                         <p className="mt-1 text-xs text-gray-500">
-                            カンマ区切りで複数のタグを入力できます。
+                            カンマ区切りで複数タグを入力できます。
                         </p>
                     </div>
 
@@ -245,69 +274,76 @@ export default function EventEditPage() {
                             onChange={(e) => setIsPublished(e.target.checked)}
                             className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
                         />
-                        <label htmlFor="is_published" className="font-medium text-gray-900">
+                        <label htmlFor="is_published" className="text-sm text-gray-900">
                             公開する
                         </label>
                     </div>
 
-                    {/* 本文（Markdown 入力 + プレビュー） */}
+                    {/* 本文（Markdown / Rich Text） */}
                     <div>
-                        <div className="flex items-center justify-between mb-1">
-                            <label className="block text-sm font-medium text-gray-900">
-                                本文（Markdown対応）
-                            </label>
-
-                            {/* 本文画像アップロードボタン */}
-                            <button
-                                type="button"
-                                onClick={handleClickImageUpload}
-                                disabled={imageUploading}
-                                className="inline-flex items-center justify-center rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
-                            >
-                                {imageUploading ? "画像アップロード中..." : "画像をアップロードして挿入"}
-                            </button>
-                        </div>
-
-                        {/* 画像アップロード用 hidden input */}
-                        <input
-                            ref={fileInputRef}
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={handleChangeImageFile}
-                        />
-                        {imageUploadError && (
-                            <p className="mt-1 text-xs text-red-600 whitespace-pre-line">
-                                {imageUploadError}
-                            </p>
-                        )}
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-1">
-                            {/* 編集エリア */}
-                            <textarea
-                                value={bodyMarkdown}
-                                onChange={(e) => setBodyMarkdown(e.target.value)}
-                                rows={14}
-                                className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                placeholder="# イベント概要 を編集してください"
+                        <label className="block text-sm font-medium text-gray-900 mb-1">
+                            本文（Markdown / Rich Text）
+                        </label>
+                        <div className="border border-gray-300 rounded-md bg-white">
+                            <MDXEditor
+                                ref={editorRef}
+                                markdown={bodyMarkdown}
+                                onChange={setBodyMarkdown}
+                                contentEditableClassName="mdxeditor-content prose max-w-none"
+                                plugins={[
+                                    headingsPlugin(),
+                                    listsPlugin(),
+                                    linkPlugin(),
+                                    linkDialogPlugin(),
+                                    quotePlugin(),
+                                    thematicBreakPlugin(),
+                                    markdownShortcutPlugin(),
+                                    codeBlockPlugin({ defaultCodeBlockLanguage: "ts" }),
+                                    codeMirrorPlugin({
+                                        codeBlockLanguages: {
+                                            ts: "TypeScript",
+                                            js: "JavaScript",
+                                            bash: "Bash",
+                                            json: "JSON",
+                                            md: "Markdown",
+                                        },
+                                    }),
+                                    imagePlugin({
+                                        imageUploadHandler: async (file) => {
+                                            try {
+                                                return await uploadBodyImage(Number(id), file);
+                                            } catch {
+                                                return URL.createObjectURL(file); // fallback
+                                            }
+                                        },
+                                    }),
+                                    diffSourcePlugin({
+                                        viewMode: "rich-text",
+                                    }),
+                                    toolbarPlugin({
+                                        toolbarContents: () => (
+                                            <DiffSourceToggleWrapper>
+                                                <UndoRedo />
+                                                <Separator />
+                                                <BlockTypeSelectJapanese />
+                                                <Separator />
+                                                <BoldItalicUnderlineToggles />
+                                                <ListsToggle />
+                                                <Separator />
+                                                <InsertImage />
+                                                <InsertCodeBlock />
+                                                <InsertThematicBreak />
+                                                <CreateLink />
+                                                <Separator />
+                                            </DiffSourceToggleWrapper>
+                                        ),
+                                    }),
+                                ]}
                             />
-
-                            {/* プレビュー */}
-                            <div className="border border-gray-200 rounded-md bg-white p-3 overflow-auto">
-                                <p className="text-xs text-gray-500 mb-2">プレビュー</p>
-                                <div className="prose max-w-none">
-                                    {bodyMarkdown ? (
-                                        <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                                            {bodyMarkdown}
-                                        </ReactMarkdown>
-                                    ) : (
-                                        <p className="text-gray-400 text-sm">
-                                            Markdown のプレビューがここに表示されます。
-                                        </p>
-                                    )}
-                                </div>
-                            </div>
                         </div>
+                        <p className="mt-1 text-xs text-gray-500">
+                            ツールバー右側のトグルでソース表示に切り替えできます。
+                        </p>
                     </div>
 
                     {/* エラー表示 */}
@@ -332,7 +368,7 @@ export default function EventEditPage() {
                                 disabled={submitting}
                                 className="inline-flex items-center justify-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
                             >
-                                {submitting ? "更新中..." : "保存する"}
+                                {submitting ? "保存中..." : "保存する"}
                             </button>
                         </div>
                     </div>

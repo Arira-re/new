@@ -3,8 +3,68 @@
 @plugin "@tailwindcss/typography";
 @custom-variant dark (&:is(.dark *));
 
-@utility prose{
-  @apply max-w-3xl
+@utility prose {
+  @apply max-w-3xl;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+
+  h1 {
+    @apply text-4xl font-bold tracking-tight my-4;
+  }
+
+  h2 {
+    @apply text-3xl font-semibold tracking-tight my-3;
+  }
+
+  h3 {
+    @apply text-2xl font-semibold my-2;
+  }
+
+  h4 {
+    @apply text-xl font-medium my-2;
+  }
+
+  h5 {
+    @apply text-lg font-medium my-1;
+  }
+
+  p {
+    @apply leading-relaxed my-2 text-foreground/80;
+  }
+  input[type="file"]::-webkit-file-upload-button {
+    -webkit-appearance: button;
+    appearance: button;
+    margin-right: 8px;
+    padding: 6px 10px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+
+  /* ホバー・フォーカスの見た目 */
+  input[type="file"]::file-selector-button:hover,
+  input[type="file"]::-webkit-file-upload-button:hover {
+    background: #f8fafc; /* 薄い灰色 */
+  }
+
+  input[type="file"]::file-selector-button:focus,
+  input[type="file"]::-webkit-file-upload-button:focus {
+    outline: 2px solid #93c5fd; /* Tailwind blue-300 */
+    outline-offset: 2px;
+  }
+  .prose img {
+    @apply mx-auto;
+  }
 }
 
 
@@ -115,36 +175,3 @@
   --sidebar-ring: oklch(0.552 0.016 285.938);
 }
 
-@layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-
-  body {
-    @apply bg-background text-foreground;
-  }
-}
-
-  h1 {
-  @apply text-4xl font-bold tracking-tight my-4;
-}
-
-h2 {
-  @apply text-3xl font-semibold tracking-tight my-3;
-}
-
-h3 {
-  @apply text-2xl font-semibold my-2;
-}
-
-h4 {
-  @apply text-xl font-medium my-2;
-}
-
-h5 {
-  @apply text-lg font-medium my-1;
-}
-
-p {
-  @apply leading-relaxed my-2 text-foreground/80;
-}

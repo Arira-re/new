@@ -4,6 +4,8 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import api from "../../api/client";
 import Seo from "../../components/Seo";
+import rehypeRaw from "rehype-raw";
+import rehypeSanitize from "rehype-sanitize";
 
 export default function EventDetailPage() {
     const { id } = useParams();
@@ -147,7 +149,10 @@ export default function EventDetailPage() {
                 )}
 
                 <section className="prose max-w-none">
-                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                    <ReactMarkdown
+                        remarkPlugins={[remarkGfm]}
+                        rehypePlugins={[rehypeRaw, rehypeSanitize]}
+                    >
                         {body_markdown}
                     </ReactMarkdown>
                 </section>
