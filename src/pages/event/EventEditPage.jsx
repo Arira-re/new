@@ -108,6 +108,10 @@ export default function EventEditPage() {
     const [submitting, setSubmitting] = useState(false);
     const [err, setErr] = useState(null);
 
+    const [mainImage, setMainImage] = useState(null);
+    const [uploadingImage, setUploadingImage] = useState(false);
+    const fileInputRef = useRef(null);
+
     const editorRef = useRef(null);
 
     useEffect(() => {
@@ -129,6 +133,7 @@ export default function EventEditPage() {
                     is_canceled: occ.is_canceled,
                 }));
                 setOccurrencesSummary(occs);
+                setMainImage(data.main_image || null);
             } catch (e) {
                 const status = e?.response?.status;
                 if (status === 404) {
@@ -151,6 +156,31 @@ export default function EventEditPage() {
             { headers: { "Content-Type": "multipart/form-data" } }
         );
         return data.image_url;
+    };
+
+    const handleMainImageUpload = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        setUploadingImage(true);
+        setErr(null);
+        try {
+            const formData = new FormData();
+            formData.append("image", file);
+            const { data } = await api.post(
+                `/api/events/${id}/main-image/`,
+                formData,
+                { headers: { "Content-Type": "multipart/form-data" } }
+            );
+            setMainImage(data.image_url);
+        } catch (e) {
+            const msg = e?.response?.data?.detail || "メイン画像のアップロードに失敗しました";
+            setErr(Array.isArray(msg) ? msg.join(" / ") : msg);
+        } finally {
+            setUploadingImage(false);
+            if (fileInputRef.current) {
+                fileInputRef.current.value = "";
+            }
+        }
     };
 
     const buildPayload = (finalMarkdown) => {
@@ -265,18 +295,58 @@ export default function EventEditPage() {
                         </p>
                     </div>
 
-                    {/* 公開フラグ */}
-                    <div className="flex items-center gap-2">
-                        <input
-                            id="is_published"
-                            type="checkbox"
-                            checked={isPublished}
-                            onChange={(e) => setIsPublished(e.target.checked)}
-                            className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
-                        />
-                        <label htmlFor="is_published" className="text-sm text-gray-900">
-                            公開する
-                        </label>
+                    {/* メイン画像・アップロード・公開フラグ */}
+                    <div className="flex items-center gap-6 flex-wrap">
+                        {/* 左: メイン画像プレビュー */}
+                        <div className="flex-shrink-0">
+                            {mainImage ? (
+                                <img
+                                    src={mainImage}
+                                    alt="メイン画像"
+                                    className="h-24 w-36 object-cover rounded-md border border-gray-200"
+                                />
+                            ) : (
+                                <div className="flex h-24 w-36 items-center justify-center rounded-md border border-dashed border-gray-300 bg-gray-50 text-xs text-gray-400">
+                                    No Image
+                                </div>
+                            )}
+                        </div>
+
+                        {/* 中央: メイン画像アップロードボタン */}
+                        <div className="flex-shrink-0">
+                            <input
+                                ref={fileInputRef}
+                                type="file"
+                                accept="image/*"
+                                onChange={handleMainImageUpload}
+                                className="hidden"
+                                id="main-image-upload"
+                                aria-label="メイン画像ファイル選択"
+                            />
+                            <button
+                                type="button"
+                                disabled={uploadingImage}
+                                onClick={() => fileInputRef.current?.click()}
+                                className="inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                                aria-label="メイン画像をアップロードするファイルを選択"
+                            >
+                                {uploadingImage ? "アップロード中..." : "メイン画像を選択"}
+                            </button>
+                        </div>
+
+                        {/* 右: 公開フラグ */}
+                        <div className="flex items-center gap-2 ml-auto">
+                            <input
+                                id="is_published"
+                                type="checkbox"
+                                checked={isPublished}
+                                onChange={(e) => setIsPublished(e.target.checked)}
+                                className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                            />
+                            <label htmlFor="is_published" className="text-sm text-gray-900">
+                                公開する
+                            </label>
+                        </div>
                     </div>
 
                     {/* 本文（Markdown / Rich Text） */}
