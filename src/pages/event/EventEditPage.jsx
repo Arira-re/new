@@ -107,6 +107,11 @@ export default function EventEditPage() {
 
     const [submitting, setSubmitting] = useState(false);
     const [err, setErr] = useState(null);
+    // メイン画像関連
+    const [mainImage, setMainImage] = useState(null); // プレビュー用 URL
+    const [imageUploading, setImageUploading] = useState(false);
+    const [imageErr, setImageErr] = useState(null);
+    const fileInputRef = useRef(null);
 
     const editorRef = useRef(null);
 
@@ -191,6 +196,58 @@ export default function EventEditPage() {
             setSubmitting(false);
         }
     };
+    // ===== メイン画像アップロード =====
+
+    const triggerFileSelect = () => {
+        if (fileInputRef.current) {
+            fileInputRef.current.value = "";
+            fileInputRef.current.click();
+        }
+    };
+
+    const handleSelectFile = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        setImageErr(null);
+
+        // 簡易バリデーション（バックエンド validators と合わせる）
+        const maxBytes = 15 * 1024 * 1024;
+        if (file.size > maxBytes) {
+            setImageErr("ファイルサイズが大きすぎます（最大 15MB）。");
+            return;
+        }
+        if (!/\.(jpe?g|png)$/i.test(file.name)) {
+            setImageErr("拡張子が不正です（jpg / jpeg / png）。");
+            return;
+        }
+
+        setImageUploading(true);
+        try {
+            const fd = new FormData();
+            fd.append("main_image", file);
+
+            const { data } = await api.post(
+                `/api/events/${id}/main-image/`,
+                fd,
+                {
+                    headers: { "Content-Type": "multipart/form-data" },
+                }
+            );
+
+            // API は { id, main_image: absolute_url } を返す
+            setMainImage(data.main_image || null);
+        } catch (e) {
+            const detail = e?.response?.data?.detail;
+            if (Array.isArray(detail)) {
+                setImageErr(detail.join(" / "));
+            } else {
+                setImageErr(detail || "画像アップロードに失敗しました");
+            }
+        } finally {
+            setImageUploading(false);
+        }
+    };
 
     if (loading) return <p className="text-sm text-gray-600">読み込み中...</p>;
     if (initialLoadError) return <p className="text-red-600">{initialLoadError}</p>;
@@ -201,7 +258,7 @@ export default function EventEditPage() {
                 title="イベント編集"
                 description="既存イベントの本文や公開設定を更新します。"
             />
-            <div className="max-w-4xl mx-auto py-6">
+            <div className="max-w-5xl mx-auto py-6">
                 <h1 className="text-2xl font-semibold mb-4">イベント編集</h1>
 
                 {/* 開催パターン・日程（従来のボックス表示） */}
@@ -265,19 +322,84 @@ export default function EventEditPage() {
                         </p>
                     </div>
 
-                    {/* 公開フラグ */}
-                    <div className="flex items-center gap-2">
-                        <input
-                            id="is_published"
-                            type="checkbox"
-                            checked={isPublished}
-                            onChange={(e) => setIsPublished(e.target.checked)}
-                            className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
-                        />
-                        <label htmlFor="is_published" className="text-sm text-gray-900">
-                            公開する
+                    {/* メイン画像 & 公開設定（改善版） */}
+                    <div>
+                        <label className="block text-sm font-medium text-gray-900 mb-2">
+                            メイン画像 & 公開設定
                         </label>
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 md:gap-6 p-4 border rounded-2xl bg-white shadow-sm">
+
+                            {/* --- メイン画像プレビュー --- */}
+                            <div className="col-span-1 flex flex-col items-center">
+                                <div className="w-full aspect-video rounded-xl border border-gray-200 bg-gray-100 overflow-hidden flex items-center justify-center">
+                                    {mainImage ? (
+                                        <img
+                                            src={mainImage}
+                                            alt={title || "main image"}
+                                            className="object-cover w-full h-full"
+                                        />
+                                    ) : (
+                                        <span className="text-xs text-gray-400">No Image</span>
+                                    )}
+                                </div>
+
+                                <input
+                                    ref={fileInputRef}
+                                    type="file"
+                                    accept="image/*"
+                                    hidden
+                                    onChange={handleSelectFile}
+                                />
+
+                                <button
+                                    type="button"
+                                    onClick={triggerFileSelect}
+                                    disabled={imageUploading}
+                                    className="mt-3 w-full rounded-md bg-white border border-gray-300 px-3 py-2 text-sm hover:bg-gray-50 disabled:opacity-50"
+                                >
+                                    {imageUploading ? "アップロード中..." : "画像を変更する"}
+                                </button>
+
+                                {imageErr && (
+                                    <p className="mt-1 text-xs text-red-600">{imageErr}</p>
+                                )}
+                            </div>
+
+                            {/* --- 公開設定（トグル） --- */}
+                            <div className="col-span-2 flex flex-col justify-center">
+                                <p className="text-sm font-medium text-gray-800 m-0">推奨画像</p>
+                                <p className="mt-0 text-[11px] text-gray-500">
+                                    jpg / jpeg / png ・ 最大 15MB
+                                    <br /> 推奨アスペクト比 16:9or4:3
+                                    <br />推奨解像度 1280x720px以上
+                                </p>
+                                <p className="text-sm font-medium text-gray-800 mb-2">公開設定</p>
+
+                                <label className="flex items-center gap-3 cursor-pointer">
+                                    <div className="relative">
+                                        <input
+                                            type="checkbox"
+                                            checked={isPublished}
+                                            onChange={(e) => setIsPublished(e.target.checked)}
+                                            className="sr-only peer"
+                                        />
+                                        <div className="w-12 h-6 bg-gray-300 peer-checked:bg-indigo-600 rounded-full transition-all"></div>
+                                        <div className="absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-all peer-checked:translate-x-6"></div>
+                                    </div>
+                                    <span className="text-sm text-gray-900 select-none">
+                                        {isPublished ? "公開中" : "非公開"}
+                                    </span>
+                                </label>
+
+                                <p className="mt-2 text-xs text-gray-500 leading-relaxed">
+                                    「公開中」にするとイベント一覧に表示され、誰でも閲覧可能になります。
+                                    <br />※ 初めての公開時を起点に、それ以降の編集は編集日時が更新されます。
+                                </p>
+                            </div>
+                        </div>
                     </div>
+
 
                     {/* 本文（Markdown / Rich Text） */}
                     <div>

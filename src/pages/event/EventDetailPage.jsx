@@ -109,7 +109,7 @@ export default function EventDetailPage() {
                             <img
                                 src={main_image}
                                 alt={title}
-                                className="w-full max-h-96 object-cover rounded-md border border-gray-200"
+                                className="aspect-video object-cover rounded-md border border-gray-200"
                             />
                         </div>
                     )}
