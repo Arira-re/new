@@ -9,6 +9,7 @@ import SignUp from "../pages/auth/Sign-up";
 import PasswordResetRequest from "../pages/auth/PasswordResetRequest";
 import PasswordResetConfirm from "../pages/auth/PasswordResetConfirm";
 import SignUpRe from "../pages/auth/Sign-up-re";
+import UserProfilePage from "../pages/user/UserProfilePage";
 
 // 管理者用
 import AdminLogin from "../pages/admin/AdminLogin";
@@ -34,6 +35,9 @@ function MainRoutes() {
             <Route path="/contact" element={<Contact />} />
             <Route path="/test" element={<Test />} />
 
+            {/* プロフィール */}
+            <Route path="/users/:id" element={<UserProfilePage />} />
+
             {/* 認証 */}
             <Route path="/login" element={<SignIn />} />
             <Route path="/signup" element={<SignUp />} />
@@ -51,8 +55,8 @@ function MainRoutes() {
             <Route path="/events" element={<EventListPage />} />
             <Route element={<EventCreatorRoute />}>
                 <Route path="/events/new" element={<EventCreatePage />} />
-                <Route path="/events/:id/edit" element={<EventEditPage />} />
             </Route>
+            <Route path="/events/:id/edit" element={<EventEditPage />} />
             <Route path="/events/:id" element={<EventDetailPage />} />
 
             {/* その他は 404 */}

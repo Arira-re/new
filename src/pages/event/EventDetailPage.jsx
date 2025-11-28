@@ -4,6 +4,8 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import api from "../../api/client";
 import Seo from "../../components/Seo";
+import rehypeRaw from "rehype-raw";
+import rehypeSanitize from "rehype-sanitize";
 
 export default function EventDetailPage() {
     const { id } = useParams();
@@ -50,12 +52,12 @@ export default function EventDetailPage() {
         recurrence_kind,
         tags,
         occurrences,
-        created_at,
         updated_at,
+        public_at,
     } = eventData;
 
-    const createdDate = created_at
-        ? new Date(created_at).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo" })
+    const createdDate = public_at
+        ? new Date(public_at).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo" })
         : "";
     const updatedDate = updated_at
         ? new Date(updated_at).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo" })
@@ -63,9 +65,9 @@ export default function EventDetailPage() {
 
     // 投稿日と更新日が異なるかどうか
     const isUpdated =
-        created_at &&
+        public_at &&
         updated_at &&
-        new Date(created_at).getTime() !== new Date(updated_at).getTime();
+        new Date(public_at).getTime() !== new Date(updated_at).getTime();
 
     return (
         <>
@@ -107,7 +109,7 @@ export default function EventDetailPage() {
                             <img
                                 src={main_image}
                                 alt={title}
-                                className="w-full max-h-96 object-cover rounded-md border border-gray-200"
+                                className="aspect-video object-cover rounded-md border border-gray-200"
                             />
                         </div>
                     )}
@@ -147,7 +149,10 @@ export default function EventDetailPage() {
                 )}
 
                 <section className="prose max-w-none">
-                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                    <ReactMarkdown
+                        remarkPlugins={[remarkGfm]}
+                        rehypePlugins={[rehypeRaw, rehypeSanitize]}
+                    >
                         {body_markdown}
                     </ReactMarkdown>
                 </section>

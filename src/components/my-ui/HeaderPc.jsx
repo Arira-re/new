@@ -13,7 +13,11 @@ export default function HeaderPc({
     profileRef,
     mobileOpen,
     setMobileOpen,
+    iconError,
 }) {
+    const profileInitial = user?.username ? user.username[0].toUpperCase() : "?";
+    const profileImageSrc = user?.profile_image || null;
+
     return (
         <div className="mx-auto px-4 sm:px-6 lg:px-8">
             <div className="h-16 flex items-center justify-between">
@@ -27,6 +31,7 @@ export default function HeaderPc({
                     <nav className="hidden md:flex items-center gap-6 text-lg">
                         <Link to="/about" className="hover:underline">About</Link>
                         <Link to="/contact" className="hover:underline">Contact</Link>
+                        <Link to="/events" className="hover:underline">Events</Link>
                     </nav>
                 </div>
 
@@ -52,22 +57,57 @@ export default function HeaderPc({
                                     aria-expanded={profileMenuOpen}
                                     className="w-10 h-10 rounded-full bg-gray-700 flex items-center justify-center overflow-hidden border border-gray-600"
                                 >
-                                    <img
-                                        src="https://placehold.co/40x400"
-                                        alt={user?.username}
-                                        className="w-full h-full object-cover"
-                                    />
+                                    {profileImageSrc ? (
+                                        <img
+                                            src={profileImageSrc}
+                                            alt={user?.username}
+                                            className="w-full h-full object-cover"
+                                        />
+                                    ) : (
+                                        <span className="text-sm font-semibold">
+                                            {profileInitial}
+                                        </span>
+                                    )}
                                 </button>
 
                                 {profileMenuOpen && (
                                     <div
                                         role="menu"
-                                        className="absolute right-0 mt-2 w-52 bg-gray-800 text-white rounded-md shadow-lg border border-gray-700"
+                                        className="absolute right-0 mt-2 w-60 bg-gray-800 text-white rounded-md shadow-lg border border-gray-700"
                                     >
-                                        <div className="px-4 py-3 border-b border-gray-700">
-                                            <div className="font-medium">{user.username}</div>
-                                            <div className="text-xs text-gray-300">{user.email}</div>
-                                        </div>
+                                        <Link
+                                            to={`/users/${user.id}`}
+                                            className="px-4 py-3 border-b border-gray-700 hover:bg-gray-700 block"
+                                            onClick={() => setProfileMenuOpen(false)}
+                                        >
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-9 h-9 rounded-full bg-gray-700 flex items-center justify-center overflow-hidden border border-gray-600">
+                                                    {profileImageSrc ? (
+                                                        <img
+                                                            src={profileImageSrc}
+                                                            alt={user?.username}
+                                                            className="w-full h-full object-cover"
+                                                        />
+                                                    ) : (
+                                                        <span className="text-xs font-semibold">
+                                                            {profileInitial}
+                                                        </span>
+                                                    )}
+                                                </div>
+
+                                                <div>
+                                                    <div className="font-medium">{user.username}</div>
+                                                    <div className="text-xs text-gray-300">{user.email}</div>
+                                                </div>
+                                            </div>
+
+                                            {iconError && (
+                                                <p className="mt-2 text-xs text-red-400 whitespace-pre-line">
+                                                    {iconError}
+                                                </p>
+                                            )}
+                                        </Link>
+
 
                                         <div className="py-1">
                                             {(isCorporate || user.is_superuser) && (
@@ -96,7 +136,7 @@ export default function HeaderPc({
                         )}
                     </div>
 
-                    {/* モバイルボタンは PC 側にも存在（ md:hidden のため非表示） */}
+                    {/* モバイルボタン */}
                     <div className="md:hidden">
                         <button
                             onClick={() => setMobileOpen((p) => !p)}
