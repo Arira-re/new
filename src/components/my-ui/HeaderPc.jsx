@@ -13,8 +13,6 @@ export default function HeaderPc({
     profileRef,
     mobileOpen,
     setMobileOpen,
-    onOpenIconPicker,
-    iconUploading,
     iconError,
 }) {
     const profileInitial = user?.username ? user.username[0].toUpperCase() : "?";
@@ -77,7 +75,11 @@ export default function HeaderPc({
                                         role="menu"
                                         className="absolute right-0 mt-2 w-60 bg-gray-800 text-white rounded-md shadow-lg border border-gray-700"
                                     >
-                                        <div className="px-4 py-3 border-b border-gray-700">
+                                        <Link
+                                            to={`/users/${user.id}`}
+                                            className="px-4 py-3 border-b border-gray-700 hover:bg-gray-700 block"
+                                            onClick={() => setProfileMenuOpen(false)}
+                                        >
                                             <div className="flex items-center gap-3">
                                                 <div className="w-9 h-9 rounded-full bg-gray-700 flex items-center justify-center overflow-hidden border border-gray-600">
                                                     {profileImageSrc ? (
@@ -92,28 +94,22 @@ export default function HeaderPc({
                                                         </span>
                                                     )}
                                                 </div>
+
                                                 <div>
                                                     <div className="font-medium">{user.username}</div>
                                                     <div className="text-xs text-gray-300">{user.email}</div>
                                                 </div>
                                             </div>
+
                                             {iconError && (
                                                 <p className="mt-2 text-xs text-red-400 whitespace-pre-line">
                                                     {iconError}
                                                 </p>
                                             )}
-                                        </div>
+                                        </Link>
+
 
                                         <div className="py-1">
-                                            <button
-                                                type="button"
-                                                onClick={onOpenIconPicker}
-                                                className="w-full text-left px-4 py-2 text-sm hover:bg-gray-700"
-                                                disabled={iconUploading}
-                                            >
-                                                {iconUploading ? "アイコンをアップロード中..." : "アイコンを変更"}
-                                            </button>
-
                                             {(isCorporate || user.is_superuser) && (
                                                 <button
                                                     onClick={handleGotoCreateEvent}
@@ -140,7 +136,7 @@ export default function HeaderPc({
                         )}
                     </div>
 
-                    {/* モバイルボタンは PC 側にも存在（ md:hidden のため非表示） */}
+                    {/* モバイルボタン */}
                     <div className="md:hidden">
                         <button
                             onClick={() => setMobileOpen((p) => !p)}

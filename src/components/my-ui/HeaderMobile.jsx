@@ -9,8 +9,6 @@ export default function HeaderMobile({
     setMobileOpen,
     handleGotoCreateEvent,
     handleLogout,
-    onOpenIconPicker,
-    iconUploading,
     iconError,
 }) {
     const profileInitial = user?.username ? user.username[0].toUpperCase() : "?";
@@ -49,7 +47,13 @@ export default function HeaderMobile({
                         </>
                     ) : (
                         <>
-                            <div className="px-2 py-2 flex items-center gap-3">
+                            <Link
+                                to={`/users/${user.id}`}
+                                className="px-2 py-2 flex items-center gap-3 hover:bg-gray-700 rounded-md"
+                                onClick={() => setMobileOpen(false)}
+                            >
+
+                                {/* アイコン部分 */}
                                 <div className="w-9 h-9 rounded-full bg-gray-700 flex items-center justify-center overflow-hidden border border-gray-600">
                                     {profileImageSrc ? (
                                         <img
@@ -63,20 +67,14 @@ export default function HeaderMobile({
                                         </span>
                                     )}
                                 </div>
+
+                                {/* 名前とメール */}
                                 <div>
                                     <div className="font-medium">{user.username}</div>
                                     <div className="text-xs text-gray-400">{user.email}</div>
                                 </div>
-                            </div>
 
-                            <button
-                                type="button"
-                                onClick={() => { onOpenIconPicker(); }}
-                                className="w-full text-left px-2 py-2 text-sm hover:bg-gray-700 rounded-md"
-                                disabled={iconUploading}
-                            >
-                                {iconUploading ? "アイコンをアップロード中..." : "アイコンを変更"}
-                            </button>
+                            </Link>
                             {iconError && (
                                 <p className="px-2 text-xs text-red-400 whitespace-pre-line">
                                     {iconError}

@@ -9,6 +9,7 @@ import SignUp from "../pages/auth/Sign-up";
 import PasswordResetRequest from "../pages/auth/PasswordResetRequest";
 import PasswordResetConfirm from "../pages/auth/PasswordResetConfirm";
 import SignUpRe from "../pages/auth/Sign-up-re";
+import UserProfilePage from "../pages/user/UserProfilePage";
 
 // 管理者用
 import AdminLogin from "../pages/admin/AdminLogin";
@@ -33,6 +34,9 @@ function MainRoutes() {
             <Route path="/about" element={<About />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/test" element={<Test />} />
+
+            {/* プロフィール */}
+            <Route path="/users/:id" element={<UserProfilePage />} />
 
             {/* 認証 */}
             <Route path="/login" element={<SignIn />} />
