@@ -9,7 +9,6 @@ export default function HeaderMobile({
     setMobileOpen,
     handleGotoCreateEvent,
     handleLogout,
-    iconError,
 }) {
     const profileInitial = user?.username ? user.username[0].toUpperCase() : "?";
     const profileImageSrc = user?.profile_image || null;
@@ -75,11 +74,6 @@ export default function HeaderMobile({
                                 </div>
 
                             </Link>
-                            {iconError && (
-                                <p className="px-2 text-xs text-red-400 whitespace-pre-line">
-                                    {iconError}
-                                </p>
-                            )}
 
                             {(isCorporate || user.is_superuser) && (
                                 <button

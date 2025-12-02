@@ -138,6 +138,8 @@ export default function EventEditPage() {
                 const status = e?.response?.status;
                 if (status === 404) {
                     setInitialLoadError("イベントが見つかりませんでした。");
+                } else if (status === 403) {
+                setInitialLoadError("このイベントはアーカイブ済みのため編集できません。");
                 } else {
                     setInitialLoadError("イベント情報の取得に失敗しました。");
                 }

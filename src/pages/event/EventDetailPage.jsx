@@ -6,12 +6,15 @@ import api from "../../api/client";
 import Seo from "../../components/Seo";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize from "rehype-sanitize";
+import { useAuth } from "../../contexts/useAuth";
 
 export default function EventDetailPage() {
     const { id } = useParams();
+    const { user, isAuthenticated } = useAuth();
     const [eventData, setEventData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [err, setErr] = useState(null);
+    const [csvErr, setCsvErr] = useState(null);
 
     useEffect(() => {
         (async () => {
@@ -48,12 +51,14 @@ export default function EventDetailPage() {
         title,
         body_markdown,
         main_image,
+        organizer,
         organizer_username,
         recurrence_kind,
         tags,
         occurrences,
         updated_at,
         public_at,
+        is_archived,
     } = eventData;
 
     const createdDate = public_at
@@ -69,6 +74,32 @@ export default function EventDetailPage() {
         updated_at &&
         new Date(public_at).getTime() !== new Date(updated_at).getTime();
 
+    const isOwner =
+        isAuthenticated && organizer && Number(user?.id) === Number(organizer);
+
+    const handleDownloadComments = async () => {
+        setCsvErr(null);
+        try {
+            const res = await api.get(`/api/events/${id}/comments/export/`, {
+                responseType: "blob",
+            });
+            const blob = new Blob([res.data], { type: "text/csv;charset=utf-8" });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `event_${id}_comments.csv`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            window.URL.revokeObjectURL(url);
+        } catch (e) {
+            const msg =
+                e?.response?.data?.detail ||
+                "コメントデータのダウンロードに失敗しました。";
+            setCsvErr(Array.isArray(msg) ? msg.join(" / ") : msg);
+        }
+    };
+
     return (
         <>
             <Seo
@@ -79,6 +110,13 @@ export default function EventDetailPage() {
             <article className="max-w-4xl mx-auto py-6">
                 <header className="mb-6">
                     <h1>{title}</h1>
+
+                    {is_archived && (
+                        <p className="mt-1 inline-flex items-center rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-700">
+                            アーカイブ済み（開催終了）
+                        </p>
+                    )}
+
                     <div className="mt-2 text-sm text-gray-600">
                         <span>主催: {organizer_username}</span>
                         <span className="mx-2">/</span>
@@ -113,6 +151,24 @@ export default function EventDetailPage() {
                             />
                         </div>
                     )}
+
+                    {isOwner && is_archived && (
+                        <div className="mt-4">
+                            <button
+                                type="button"
+                                onClick={handleDownloadComments}
+                                className="inline-flex items-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-800 hover:bg-gray-50"
+                            >
+                                コメントをCSVでダウンロード
+                            </button>
+                            {csvErr && (
+                                <p className="mt-1 text-xs text-red-600 whitespace-pre-line">
+                                    {csvErr}
+                                </p>
+                            )}
+                        </div>
+                    )}
+
                 </header>
 
                 {occurrences && occurrences.length > 0 && (

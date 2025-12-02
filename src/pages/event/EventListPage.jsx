@@ -20,6 +20,10 @@ export default function EventListPage() {
         const s = searchParams.get("sort") || "latest";
         return ["latest", "popular", "pickup"].includes(s) ? s : "latest";
     });
+    const [archived, setArchived] = useState(() => {
+        const v = (searchParams.get("archived") || "").toLowerCase();
+        return v === "true";
+    });
     const [loading, setLoading] = useState(true);
     const [err, setErr] = useState(null);
 
@@ -70,6 +74,11 @@ export default function EventListPage() {
         setPage(1); // ソート変更時は1ページ目に戻す
     };
 
+    const handleToggleArchived = (nextArchived) => {
+        setArchived(nextArchived);
+        setPage(1);
+    };
+
     const handlePrev = () => {
         setPage((p) => Math.max(1, p - 1));
     };
@@ -96,6 +105,32 @@ export default function EventListPage() {
 
                     {/* ソート切り替え */}
                     <div className="inline-flex rounded-md border border-gray-300 bg-white p-1 text-sm">
+                        <div className="inline-flex rounded-md border border-gray-300 bg-white p-1 text-sm">
+                            <button
+                                type="button"
+                                onClick={() => handleToggleArchived(false)}
+                                className={
+                                    "px-3 py-1 rounded-md " +
+                                    (!archived
+                                        ? "bg-gray-900 text-white"
+                                        : "text-gray-700 hover:bg-gray-100")
+                                }
+                            >
+                                開催中・開催予定
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => handleToggleArchived(true)}
+                                className={
+                                    "px-3 py-1 rounded-md " +
+                                    (archived
+                                        ? "bg-gray-900 text-white"
+                                        : "text-gray-700 hover:bg-gray-100")
+                                }
+                            >
+                                アーカイブのみ
+                            </button>
+                        </div>
                         {[
                             { value: "latest", label: "新着順" },
                             { value: "popular", label: "人気順（7日間のPV）" },

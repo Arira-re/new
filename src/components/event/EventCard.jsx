@@ -18,6 +18,7 @@ export default function EventCard({ event, variant = "default", onChanged }) {
         author,
         created_at,
         is_published,
+        is_archived,
     } = event;
 
     const authorName = author?.username ?? "unknown";
@@ -31,7 +32,7 @@ export default function EventCard({ event, variant = "default", onChanged }) {
         : "";
 
     const handleTogglePublish = async () => {
-        if (publishing) return;
+        if (publishing || is_archived) return;
         const next = !localPublished;
 
         // 初回公開確認ダイアログ（public_at をまだ受け取っていないので、暫定で「非公開→公開になるとき」に常に確認する仕様）
@@ -119,10 +120,24 @@ export default function EventCard({ event, variant = "default", onChanged }) {
                             checked={localPublished}
                             onChange={handleTogglePublish}
                             className="sr-only peer"
-                            disabled={publishing}
+                            disabled={publishing || is_archived}
                         />
-                        <div className="w-11 h-6 bg-gray-300 peer-checked:bg-indigo-600 rounded-full transition-all"></div>
-                        <div className="absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-all peer-checked:translate-x-5"></div>
+                        <div
+                            className={
+                                "w-11 h-6 rounded-full transition-all " +
+                                (is_archived
+                                    ? "bg-gray-300 opacity-60"
+                                    : "bg-gray-300 peer-checked:bg-indigo-600")
+                            }
+                        ></div>
+                        <div
+                            className={
+                                "absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-all " +
+                                (is_archived
+                                    ? ""
+                                    : "peer-checked:translate-x-5")
+                            }
+                        ></div>
                     </div>
                 </label>
             </div>

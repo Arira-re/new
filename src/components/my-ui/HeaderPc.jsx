@@ -13,7 +13,6 @@ export default function HeaderPc({
     profileRef,
     mobileOpen,
     setMobileOpen,
-    iconError,
 }) {
     const profileInitial = user?.username ? user.username[0].toUpperCase() : "?";
     const profileImageSrc = user?.profile_image || null;
@@ -100,12 +99,6 @@ export default function HeaderPc({
                                                     <div className="text-xs text-gray-300">{user.email}</div>
                                                 </div>
                                             </div>
-
-                                            {iconError && (
-                                                <p className="mt-2 text-xs text-red-400 whitespace-pre-line">
-                                                    {iconError}
-                                                </p>
-                                            )}
                                         </Link>
 
 
