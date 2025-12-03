@@ -7,6 +7,7 @@ import Seo from "../../components/Seo";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize from "rehype-sanitize";
 import { useAuth } from "../../contexts/useAuth";
+import EventCommentsPanel from "../../components/event/EventCommentsPanel";
 
 export default function EventDetailPage() {
     const { id } = useParams();
@@ -15,6 +16,9 @@ export default function EventDetailPage() {
     const [loading, setLoading] = useState(true);
     const [err, setErr] = useState(null);
     const [csvErr, setCsvErr] = useState(null);
+
+    // モバイルオーバーレイ制御
+    const [mobileOpen, setMobileOpen] = useState(false);
 
     useEffect(() => {
         (async () => {
@@ -100,6 +104,15 @@ export default function EventDetailPage() {
         }
     };
 
+    // occurrences（配列）から「現在コメント開放中か」を判定する
+    const now = new Date();
+    const isCommentOpen = Array.isArray(occurrences) && occurrences.some((occ) => {
+        if (!occ?.comment_open_start || !occ?.comment_open_end) return false;
+        const start = new Date(occ.comment_open_start);
+        const end = new Date(occ.comment_open_end);
+        return start <= now && now < end;
+    });
+
     return (
         <>
             <Seo
@@ -107,7 +120,7 @@ export default function EventDetailPage() {
                 description={body_markdown?.slice(0, 120) || "イベント詳細"}
             />
 
-            <article className="max-w-4xl mx-auto py-6">
+            <article className="max-w-5xl mx-auto py-6">
                 <header className="mb-6">
                     <h1>{title}</h1>
 
@@ -168,50 +181,103 @@ export default function EventDetailPage() {
                             )}
                         </div>
                     )}
-
                 </header>
 
-                {occurrences && occurrences.length > 0 && (
-                    <section className="mb-8">
-                        <h2>開催予定</h2>
-                        <div className="mt-2 space-y-2 text-sm text-gray-800">
-                            {occurrences.map((occ) => {
-                                const start = new Date(occ.start_at).toLocaleString(
-                                    "ja-JP",
-                                    { timeZone: "Asia/Tokyo" }
-                                );
-                                const end = new Date(occ.end_at).toLocaleString(
-                                    "ja-JP",
-                                    { timeZone: "Asia/Tokyo" }
-                                );
-                                return (
-                                    <div
-                                        key={occ.id}
-                                        className="rounded-md border border-gray-200 bg-white px-3 py-2"
-                                    >
-                                        <div>
-                                            {start} 〜 {end}
-                                        </div>
-                                        {occ.is_canceled && (
-                                            <div className="mt-1 text-xs text-red-600">
-                                                この回はキャンセルされています
+                {/* レイアウト：PCは2カラム(コメントは右側)、モバイルは本文上にオーバーレイ */}
+                <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
+                    {/* 左カラム（本文・開催予定） */}
+                    <div className="space-y-6">
+                        {occurrences && occurrences.length > 0 && (
+                            <section className="mb-2">
+                                <h2>開催予定</h2>
+                                <div className="mt-2 space-y-2 text-sm text-gray-800">
+                                    {occurrences.map((occ) => {
+                                        const start = new Date(occ.start_at).toLocaleString("ja-JP", {
+                                            timeZone: "Asia/Tokyo",
+                                        });
+                                        const end = new Date(occ.end_at).toLocaleString("ja-JP", {
+                                            timeZone: "Asia/Tokyo",
+                                        });
+                                        return (
+                                            <div
+                                                key={occ.id}
+                                                className="rounded-md border border-gray-200 bg-white px-3 py-2"
+                                            >
+                                                <div>{start} 〜 {end}</div>
+                                                {occ.is_canceled && (
+                                                    <div className="mt-1 text-xs text-red-600">
+                                                        この回はキャンセルされています
+                                                    </div>
+                                                )}
                                             </div>
-                                        )}
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    </section>
-                )}
+                                        );
+                                    })}
+                                </div>
+                            </section>
+                        )}
 
-                <section className="prose max-w-none">
-                    <ReactMarkdown
-                        remarkPlugins={[remarkGfm]}
-                        rehypePlugins={[rehypeRaw, rehypeSanitize]}
-                    >
-                        {body_markdown}
-                    </ReactMarkdown>
-                </section>
+                        <section className="prose max-w-none">
+                            <ReactMarkdown
+                                remarkPlugins={[remarkGfm]}
+                                rehypePlugins={[rehypeRaw, rehypeSanitize]}
+                            >
+                                {body_markdown}
+                            </ReactMarkdown>
+                        </section>
+                    </div>
+
+                    {/* 右カラム: PCでのみ常時表示（開催期間内のみ表示） */}
+                    <div className="hidden md:block h-[640px]">
+                        {isCommentOpen ? (
+                            <EventCommentsPanel eventId={Number(id)} />
+                        ) : (
+                            // 非表示時はプレースホルダを入れてレイアウト崩れ防止（要らなければ空に）
+                            <div className="rounded-xl border border-gray-100 bg-gray-50 h-full flex items-center justify-center text-sm text-gray-400">
+                                コメントは現在利用できません
+                            </div>
+                        )}
+                    </div>
+                </div>
+
+                {/* モバイル：固定ボタン（右下） + オーバーレイ */}
+                {/*
+                    - モバイルではボタンを画面右下に固定 (md:hidden)
+                    - ボタンは isCommentOpen のときだけ表示
+                    - 押すと overlay を表示（EventCommentsPanel を isOverlay モードで表示）
+                */}
+                {isCommentOpen && (
+                    <>
+                        {/* 固定ボタン（モバイル専用） */}
+                        <button
+                            type="button"
+                            onClick={() => setMobileOpen(true)}
+                            className="md:hidden fixed right-4 bottom-5 z-50 inline-flex items-center justify-center rounded-full bg-indigo-600 p-3 shadow-lg text-white"
+                            aria-label="コメントを表示"
+                        >
+                            コメント
+                        </button>
+
+                        {/* オーバーレイ */}
+                        {mobileOpen && (
+                            <div className="md:hidden fixed inset-0 z-50 flex flex-col items-center justify-start">
+                                {/* 半透明の背景 */}
+                                <div
+                                    className="absolute inset-0 bg-black/40"
+                                    onClick={() => setMobileOpen(false)}
+                                />
+
+                                {/* パネル（中央寄せ + 左右均等の余白） */}
+                                <div className="relative w-full max-w-xl mt-16 flex justify-center">
+                                    <EventCommentsPanel
+                                        eventId={Number(id)}
+                                        isOverlay={true}
+                                        onClose={() => setMobileOpen(false)}
+                                    />
+                                </div>
+                            </div>
+                        )}
+                    </>
+                )}
             </article>
         </>
     );
