@@ -29,7 +29,7 @@ export default function EventListPage() {
 
     const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
-    const fetchEvents = async (nextPage = page, nextSort = sort) => {
+    const fetchEvents = async (nextPage = page, nextSort = sort, nextArchived = archived) => {
         setLoading(true);
         setErr(null);
         try {
@@ -37,6 +37,7 @@ export default function EventListPage() {
                 params: {
                     sort: nextSort,
                     page: nextPage,
+                    archived: nextArchived ? "true" : "false",
                     // page_size: PAGE_SIZE,有効にしても良いが、固定値で問題ないためコメントアウト
                 },
             });

@@ -197,6 +197,7 @@ export default function EventCommentsPanel({ eventId, isOverlay = false, onClose
                 {isAuthenticated ? (
                     <form onSubmit={handleSubmit} className="space-y-1">
                         <textarea
+                            maxLength={150}
                             rows={isOverlay ? 3 : 2}
                             value={body}
                             onChange={(e) => setBody(e.target.value)}
