@@ -125,44 +125,6 @@ export default function EventDetailPage() {
     const isOwner =
         isAuthenticated && organizer && Number(user?.id) === Number(organizer);
 
-    {
-        isOwner && can_download_comments && (
-            <div className="mt-4">
-                <button type="button">
-                    コメントCSVダウンロード
-                </button>
-
-                {csvErr && (
-                    <p className="mt-1 text-xs text-red-600 whitespace-pre-line">
-                        {csvErr}
-                    </p>
-                )}
-
-                {(download_window_from || download_window_until) && (
-                    <p className="mt-1 text-[10px] text-gray-500">
-                        ダウンロード可能期間:{' '}
-                        {download_window_from &&
-                            new Date(download_window_from).toLocaleString('ja-JP', {
-                                timeZone: 'Asia/Tokyo',
-                            })}
-                        {download_window_until ? (
-                            <>
-                                {' ～ '}
-                                {new Date(download_window_until).toLocaleString(
-                                    'ja-JP',
-                                    { timeZone: 'Asia/Tokyo' }
-                                )}
-                            </>
-                        ) : (
-                            ' 以降（最終回・無期限）'
-                        )}
-                    </p>
-                )}
-            </div>
-        )
-    }
-
-
     const handleDownloadComments = async () => {
         setCsvErr(null);
         try {
@@ -242,7 +204,18 @@ export default function EventDetailPage() {
                         </div>
                     )}
 
-                    {isOwner && is_archived && (
+                    {main_image && (
+                        <div className="mt-4">
+                            <img
+                                src={main_image}
+                                alt={title}
+                                className="aspect-video object-cover rounded-md border border-gray-200"
+                            />
+                        </div>
+                    )}
+
+                    {/* 主催者用: コメントDLコントロール（DL可能期間内のみボタン表示） */}
+                    {isOwner && can_download_comments && (
                         <div className="mt-4">
                             <button
                                 type="button"
@@ -254,6 +227,27 @@ export default function EventDetailPage() {
                             {csvErr && (
                                 <p className="mt-1 text-xs text-red-600 whitespace-pre-line">
                                     {csvErr}
+                                </p>
+                            )}
+
+                            {(download_window_from || download_window_until) && (
+                                <p className="mt-1 text-[10px] text-gray-500">
+                                    ダウンロード可能期間:{" "}
+                                    {download_window_from &&
+                                        new Date(download_window_from).toLocaleString("ja-JP", {
+                                            timeZone: "Asia/Tokyo",
+                                        })}
+                                    {download_window_until ? (
+                                        <>
+                                            {" ～ "}
+                                            {new Date(download_window_until).toLocaleString(
+                                                "ja-JP",
+                                                { timeZone: "Asia/Tokyo" }
+                                            )}
+                                        </>
+                                    ) : (
+                                        " 以降（最終回・無期限）"
+                                    )}
                                 </p>
                             )}
                         </div>
