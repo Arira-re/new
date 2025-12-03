@@ -72,7 +72,7 @@ export default function HeaderPc({
                                 {profileMenuOpen && (
                                     <div
                                         role="menu"
-                                        className="absolute right-0 mt-2 w-60 bg-gray-800 text-white rounded-md shadow-lg border border-gray-700"
+                                        className="absolute right-0 mt-2 w-60 bg-gray-800 text-white rounded-md shadow-lg border border-gray-700 z-50"
                                     >
                                         <Link
                                             to={`/users/${user.id}`}

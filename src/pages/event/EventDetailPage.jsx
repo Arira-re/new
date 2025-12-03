@@ -20,6 +20,25 @@ export default function EventDetailPage() {
     // モバイルオーバーレイ制御
     const [mobileOpen, setMobileOpen] = useState(false);
 
+    // 2xl以上専用: 右側にオーバーレイでコメントを出す
+    const [is2xl, setIs2xl] = useState(false);
+    // 2xl上での表示/非表示フラグ（非表示のときは右下のボタンで再表示）
+    const [desktopOverlayOpen, setDesktopOverlayOpen] = useState(false);
+
+    useEffect(() => {
+        // ブレークポイント監視 (Tailwind の 2xl = 1536px)
+        if (typeof window === "undefined" || !window.matchMedia) return;
+        const mq = window.matchMedia("(min-width:1536px)");
+        const handler = (e) => setIs2xl(e.matches);
+        setIs2xl(mq.matches);
+        if (mq.addEventListener) mq.addEventListener("change", handler);
+        else mq.addListener(handler);
+        return () => {
+            if (mq.removeEventListener) mq.removeEventListener("change", handler);
+            else mq.removeListener(handler);
+        };
+    }, []);
+
     useEffect(() => {
         (async () => {
             setLoading(true);
@@ -38,6 +57,29 @@ export default function EventDetailPage() {
             }
         })();
     }, [id]);
+
+    // isCommentOpen の判定（occurrences が来てから）
+    const now = new Date();
+    const occurrences = eventData?.occurrences;
+    const isCommentOpen = Array.isArray(occurrences) && occurrences.some((occ) => {
+        if (!occ?.comment_open_start || !occ?.comment_open_end) return false;
+        const start = new Date(occ.comment_open_start);
+        const end = new Date(occ.comment_open_end);
+        return start <= now && now < end;
+    });
+
+    // desktopOverlayOpen の初期／変更挙動:
+    // - コメントが開放されていればデフォルトで表示（ただし初回読み込み時のみ自動で開く）
+    // - コメントが閉じられたら自動で非表示にする
+    useEffect(() => {
+        if (!isCommentOpen) {
+            setDesktopOverlayOpen(false);
+            return;
+        }
+        // コメント開放時、2xlにいるときは自動で開く（ただし既にユーザーが閉じている場合は尊重する）
+        // 初期は true にする
+        setDesktopOverlayOpen((prev) => (prev ? prev : true));
+    }, [isCommentOpen]);
 
     if (loading) {
         return <p>読み込み中...</p>;
@@ -59,7 +101,6 @@ export default function EventDetailPage() {
         organizer_username,
         recurrence_kind,
         tags,
-        occurrences,
         updated_at,
         public_at,
         is_archived,
@@ -104,14 +145,9 @@ export default function EventDetailPage() {
         }
     };
 
-    // occurrences（配列）から「現在コメント開放中か」を判定する
-    const now = new Date();
-    const isCommentOpen = Array.isArray(occurrences) && occurrences.some((occ) => {
-        if (!occ?.comment_open_start || !occ?.comment_open_end) return false;
-        const start = new Date(occ.comment_open_start);
-        const end = new Date(occ.comment_open_end);
-        return start <= now && now < end;
-    });
+    // レイアウト: 2xl 以上では右側はオーバーレイ（fixed）で表示する。
+    // md 〜 xl は従来どおり2カラム（コメントがあるときのみ右カラムを表示）
+    const gridClass = `mt-6 grid grid-cols-1 gap-6 ${isCommentOpen && !is2xl ? 'md:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]' : 'md:grid-cols-1'}`;
 
     return (
         <>
@@ -120,7 +156,7 @@ export default function EventDetailPage() {
                 description={body_markdown?.slice(0, 120) || "イベント詳細"}
             />
 
-            <article className="max-w-5xl mx-auto py-6">
+            <article className="max-w-5xl mx-auto py-6 relative">
                 <header className="mb-6">
                     <h1>{title}</h1>
 
@@ -183,9 +219,9 @@ export default function EventDetailPage() {
                     )}
                 </header>
 
-                {/* レイアウト：PCは2カラム(コメントは右側)、モバイルは本文上にオーバーレイ */}
-                <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
-                    {/* 左カラム（本文・開催予定） */}
+                {/* レイアウト：md〜xl は従来の2カラム、2xl以上は左カラム幅いっぱいにし右にオーバーレイを浮かせる */}
+                <div className={gridClass}>
+                    {/* 左カラム（本文・開催予定） - コメントがないときはここが横幅いっぱいになる */}
                     <div className="space-y-6">
                         {occurrences && occurrences.length > 0 && (
                             <section className="mb-2">
@@ -226,25 +262,49 @@ export default function EventDetailPage() {
                         </section>
                     </div>
 
-                    {/* 右カラム: PCでのみ常時表示（開催期間内のみ表示） */}
-                    <div className="hidden md:block h-[640px]">
-                        {isCommentOpen ? (
+                    {/* 右カラム: md〜xl では側欄として常時表示（開催期間内のみ） */}
+                    {isCommentOpen && !is2xl && (
+                        <div className="hidden md:block h-[640px]">
                             <EventCommentsPanel eventId={Number(id)} />
-                        ) : (
-                            // 非表示時はプレースホルダを入れてレイアウト崩れ防止（要らなければ空に）
-                            <div className="rounded-xl border border-gray-100 bg-gray-50 h-full flex items-center justify-center text-sm text-gray-400">
-                                コメントは現在利用できません
-                            </div>
-                        )}
-                    </div>
+                        </div>
+                    )}
                 </div>
 
+                {/* 2xl以上: 画面右にオーバーレイパネルを表示 */}
+                {isCommentOpen && is2xl && desktopOverlayOpen && (
+                    <div className="hidden 2xl:block fixed right-8 top-20 h-[90vh] w-[380px] z-40">
+                        <div className="relative h-full">
+                            {/* 左上の閉じるボタン（ユーザー指定） */}
+                            <button
+                                type="button"
+                                onClick={() => setDesktopOverlayOpen(false)}
+                                aria-label="コメントを閉じる"
+                                className="px-1.5 absolute -left-7 top-1 inline-flex items-center justify-center rounded-full bg-white/90 border border-gray-200 text-sm text-gray-700 hover:bg-white shadow"
+                            >
+                                x
+                            </button>
+
+                            {/* パネル本体 */}
+                            <div className="h-full ">
+                                <EventCommentsPanel eventId={Number(id)} />
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* 2xl以上で非表示にしたときは画面右下に再表示用ボタンを出す */}
+                {isCommentOpen && is2xl && !desktopOverlayOpen && (
+                    <button
+                        type="button"
+                        onClick={() => setDesktopOverlayOpen(true)}
+                        className="hidden 2xl:flex fixed right-8 bottom-8 z-50 items-center justify-center rounded-full bg-indigo-600 p-3 shadow-lg text-white"
+                        aria-label="コメントを表示"
+                    >
+                        コメント
+                    </button>
+                )}
+
                 {/* モバイル：固定ボタン（右下） + オーバーレイ */}
-                {/*
-                    - モバイルではボタンを画面右下に固定 (md:hidden)
-                    - ボタンは isCommentOpen のときだけ表示
-                    - 押すと overlay を表示（EventCommentsPanel を isOverlay モードで表示）
-                */}
                 {isCommentOpen && (
                     <>
                         {/* 固定ボタン（モバイル専用） */}

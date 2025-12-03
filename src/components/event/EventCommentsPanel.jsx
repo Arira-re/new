@@ -204,7 +204,7 @@ export default function EventCommentsPanel({ eventId, isOverlay = false, onClose
                             className="w-full rounded-md border border-gray-300 px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
                         />
                         <div className="flex items-center justify-between">
-                            <span className="text-[10px] text-gray-400">2000文字まで</span>
+                            <span className="text-[10px] text-gray-400">150文字まで</span>
                             <div className="flex items-center gap-2">
                                 {isOverlay && onClose && (
                                     <button type="button" onClick={() => onClose && onClose()}
