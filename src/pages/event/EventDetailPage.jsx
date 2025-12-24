@@ -16,6 +16,8 @@ export default function EventDetailPage() {
     const [loading, setLoading] = useState(true);
     const [err, setErr] = useState(null);
     const [csvErr, setCsvErr] = useState(null);
+    const [settingsSaving, setSettingsSaving] = useState(false);
+    const [settingsErr, setSettingsErr] = useState(null);
 
     // モバイルオーバーレイ制御
     const [mobileOpen, setMobileOpen] = useState(false);
@@ -107,6 +109,8 @@ export default function EventDetailPage() {
         can_download_comments,
         download_window_from,
         download_window_until,
+        has_past_comments,
+        show_past_comments,
     } = eventData;
 
     const createdDate = public_at
@@ -148,6 +152,27 @@ export default function EventDetailPage() {
         }
     };
 
+    const handleToggleShowPast = async () => {
+        if (!isOwner || !eventData) return;
+        const next = !show_past_comments;
+        setSettingsErr(null);
+        setSettingsSaving(true);
+        try {
+            const { data } = await api.patch(
+                `/api/events/${id}/comments/settings/`,
+                { show_past_comments: next }
+            );
+            // サーバーから返ってきた最新の EventDetail をそのまま反映
+            setEventData(data);
+        } catch (e) {
+            const msg =
+                e?.response?.data?.detail ||
+                "コメント表示設定の更新に失敗しました。";
+            setSettingsErr(Array.isArray(msg) ? msg.join(" / ") : msg);
+        } finally {
+            setSettingsSaving(false);
+        }
+    };
     // レイアウト: 2xl 以上では右側はオーバーレイ（fixed）で表示する。
     // md 〜 xl は従来どおり2カラム（コメントがあるときのみ右カラムを表示）
     const gridClass = `mt-6 grid grid-cols-1 gap-6 ${isCommentOpen && !is2xl ? 'md:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]' : 'md:grid-cols-1'}`;
@@ -215,40 +240,75 @@ export default function EventDetailPage() {
                     )}
 
                     {/* 主催者用: コメントDLコントロール（DL可能期間内のみボタン表示） */}
-                    {isOwner && can_download_comments && (
-                        <div className="mt-4">
-                            <button
-                                type="button"
-                                onClick={handleDownloadComments}
-                                className="inline-flex items-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-800 hover:bg-gray-50"
-                            >
-                                コメントをCSVでダウンロード
-                            </button>
-                            {csvErr && (
-                                <p className="mt-1 text-xs text-red-600 whitespace-pre-line">
-                                    {csvErr}
+                    {isOwner && (
+                        <div className="mt-4 space-y-2 text-xs text-gray-800">
+                            {/* 過去コメント表示トグル（過去コメントが存在する場合のみ有効） */}
+                            {has_past_comments && (
+                                <div className="flex items-center gap-3">
+                                    <span>過去開催分のコメント</span>
+                                    <button
+                                        type="button"
+                                        onClick={handleToggleShowPast}
+                                        disabled={settingsSaving}
+                                        className={
+                                            "inline-flex items-center rounded-full px-3 py-1 border text-xs " +
+                                            (show_past_comments
+                                                ? "bg-indigo-600 border-indigo-600 text-white"
+                                                : "bg-white border-gray-300 text-gray-700")
+                                        }
+                                    >
+                                        {settingsSaving
+                                            ? "更新中..."
+                                            : show_past_comments
+                                                ? "表示中にする（過去含む）"
+                                                : "非表示にする（現在以降のみ）"}
+                                    </button>
+                                </div>
+                            )}
+
+                            {settingsErr && (
+                                <p className="text-[11px] text-red-600 whitespace-pre-line">
+                                    {settingsErr}
                                 </p>
                             )}
 
-                            {(download_window_from || download_window_until) && (
-                                <p className="mt-1 text-[10px] text-gray-500">
-                                    ダウンロード可能期間:{" "}
-                                    {download_window_from &&
-                                        new Date(download_window_from).toLocaleString("ja-JP", {
-                                            timeZone: "Asia/Tokyo",
-                                        })}
-                                    {download_window_until ? (
-                                        <>
-                                            {" ～ "}
-                                            {new Date(download_window_until).toLocaleString(
-                                                "ja-JP",
-                                                { timeZone: "Asia/Tokyo" }
-                                            )}
-                                        </>
-                                    ) : (
-                                        " 以降（最終回・無期限）"
+                            {/* DLボタン: DL可能期間内のみ表示 */}
+                            {can_download_comments && (
+                                <div>
+                                    <button
+                                        type="button"
+                                        onClick={handleDownloadComments}
+                                        className="inline-flex items-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-800 hover:bg-gray-50"
+                                    >
+                                        コメントをCSVでダウンロード
+                                    </button>
+                                    {csvErr && (
+                                        <p className="mt-1 text-xs text-red-600 whitespace-pre-line">
+                                            {csvErr}
+                                        </p>
                                     )}
-                                </p>
+
+                                    {(download_window_from || download_window_until) && (
+                                        <p className="mt-1 text-[10px] text-gray-500">
+                                            ダウンロード可能期間:{" "}
+                                            {download_window_from &&
+                                                new Date(download_window_from).toLocaleString("ja-JP", {
+                                                    timeZone: "Asia/Tokyo",
+                                                })}
+                                            {download_window_until ? (
+                                                <>
+                                                    {" ～ "}
+                                                    {new Date(download_window_until).toLocaleString(
+                                                        "ja-JP",
+                                                        { timeZone: "Asia/Tokyo" }
+                                                    )}
+                                                </>
+                                            ) : (
+                                                " 以降（最終回・無期限）"
+                                            )}
+                                        </p>
+                                    )}
+                                </div>
                             )}
                         </div>
                     )}
