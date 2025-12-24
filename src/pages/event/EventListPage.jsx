@@ -53,22 +53,23 @@ export default function EventListPage() {
         }
     };
 
-    // sort / page が変わったら API 取得
+    // sort / page / archived が変わったら API 取得
     useEffect(() => {
-        fetchEvents(page, sort);
+        fetchEvents(page, sort, archived);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [page, sort]);
+    }, [page, sort, archived]);
 
     // URL クエリと state を合わせる
     useEffect(() => {
         const params = new URLSearchParams();
         if (sort !== "latest") params.set("sort", sort);
         if (page !== 1) params.set("page", String(page));
+        if (archived) params.set("archived", "true"); // archived=false は省略でOK
 
         const query = params.toString();
         navigate(query ? `/events?${query}` : "/events", { replace: true });
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [page, sort]);
+    }, [page, sort, archived]);
 
     const handleChangeSort = (nextSort) => {
         setSort(nextSort);
@@ -105,7 +106,28 @@ export default function EventListPage() {
                     </div>
 
                     {/* ソート切り替え */}
-                    <div className="inline-flex rounded-md border border-gray-300 bg-white p-1 text-sm">
+                    <div className="flex w-full flex-col gap-2 md:w-auto items-end">
+                        <div className="inline-flex rounded-md border border-gray-300 bg-white p-1 text-sm">
+                            {[
+                                { value: "latest", label: "新着順" },
+                                { value: "popular", label: "人気順" },
+                                { value: "pickup", label: "ランダム" },
+                            ].map((opt) => (
+                                <button
+                                    key={opt.value}
+                                    type="button"
+                                    onClick={() => handleChangeSort(opt.value)}
+                                    className={
+                                        "px-3 py-1 rounded-md " +
+                                        (sort === opt.value
+                                            ? "bg-indigo-600 text-white"
+                                            : "text-gray-700 hover:bg-gray-100")
+                                    }
+                                >
+                                    {opt.label}
+                                </button>
+                            ))}
+                        </div>
                         <div className="inline-flex rounded-md border border-gray-300 bg-white p-1 text-sm">
                             <button
                                 type="button"
@@ -132,25 +154,6 @@ export default function EventListPage() {
                                 アーカイブのみ
                             </button>
                         </div>
-                        {[
-                            { value: "latest", label: "新着順" },
-                            { value: "popular", label: "人気順（7日間のPV）" },
-                            { value: "pickup", label: "ピックアップ" },
-                        ].map((opt) => (
-                            <button
-                                key={opt.value}
-                                type="button"
-                                onClick={() => handleChangeSort(opt.value)}
-                                className={
-                                    "px-3 py-1 rounded-md " +
-                                    (sort === opt.value
-                                        ? "bg-indigo-600 text-white"
-                                        : "text-gray-700 hover:bg-gray-100")
-                                }
-                            >
-                                {opt.label}
-                            </button>
-                        ))}
                     </div>
                 </header>
 
