@@ -13,6 +13,7 @@ export default function HeaderPc({
     profileRef,
     mobileOpen,
     setMobileOpen,
+    iconError,
 }) {
     const profileInitial = user?.username ? user.username[0].toUpperCase() : "?";
     const profileImageSrc = user?.profile_image || null;
