@@ -4,6 +4,12 @@ import api from "../../api/client";
 import { useAuth } from "../../contexts/useAuth";
 import Seo from "../../components/Seo";
 import EventCard from "../../components/event/EventCard";
+import {
+    Accordion,
+    AccordionItem,
+    AccordionTrigger,
+    AccordionContent,
+} from "@/components/ui/accordion";
 
 /**
  * ユーザープロフィールページ
@@ -102,6 +108,12 @@ export default function UserProfilePage() {
                             <div className="mt-2">
                                 <CompanyDescriptionEditor
                                     initialValue={company_description || ""}
+                                    onSaved={(newValue) => {
+                                        setProfile((prev) => ({
+                                            ...prev,
+                                            company_description: newValue,
+                                        }));
+                                    }}
                                 />
                             </div>
                         )}
@@ -337,7 +349,7 @@ function ProfileHeader({ profile, isOwner, isCorporateOwner, authUser, updateUse
  * 企業ユーザー用の会社概要編集
  * - PATCH /api/auth/me/ に company_description を送る
  */
-function CompanyDescriptionEditor({ initialValue }) {
+function CompanyDescriptionEditor({ initialValue, onSaved }) {
     const { updateUser } = useAuth();
     const [value, setValue] = useState(initialValue);
     const [saving, setSaving] = useState(false);
@@ -354,14 +366,16 @@ function CompanyDescriptionEditor({ initialValue }) {
             });
             if (data?.user?.company_description !== undefined) {
                 updateUser({ company_description: data.user.company_description });
+                // プレビュー更新
+                onSaved?.(data.user.company_description);
             }
-            setMsg("企業概要を保存しました。");
+            setMsg("保存しました。");
         } catch (e) {
             const d = e?.response?.data;
             const m =
-                Array.isArray(d?.detail) ?
-                    d.detail.join(" / ") :
-                    (d?.detail || "保存に失敗しました");
+                Array.isArray(d?.detail)
+                    ? d.detail.join(" / ")
+                    : d?.detail || "保存に失敗しました";
             setErr(m);
         } finally {
             setSaving(false);
@@ -369,32 +383,54 @@ function CompanyDescriptionEditor({ initialValue }) {
     };
 
     return (
-        <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-900">
-                企業概要（公開されます）
-            </label>
-            <textarea
-                rows={4}
-                value={value}
-                onChange={(e) => setValue(e.target.value)}
-                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                placeholder="例: ○○のイベントを主催しています。サービス内容や活動内容を簡潔に記載してください。"
-            />
-            <div className="flex items-center gap-3">
-                <button
-                    type="button"
-                    onClick={handleSave}
-                    disabled={saving}
-                    className="inline-flex items-center rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
-                >
-                    {saving ? "保存中..." : "企業概要を保存"}
-                </button>
-                {msg && <p className="text-xs text-green-700 m-0">{msg}</p>}
-                {err && <p className="text-xs text-red-600 m-0">{err}</p>}
-            </div>
-            <p className="text-[11px] text-gray-400 m-0">
-                最大 2000 文字まで入力できます。誹謗中傷や不適切な表現はご遠慮ください。
-            </p>
-        </div>
+        <Accordion
+            type="single"
+            collapsible
+            className="w-full"
+        >
+            <AccordionItem value="company-description">
+                <AccordionTrigger className="text-sm font-medium">
+                    編集する
+                </AccordionTrigger>
+
+                <AccordionContent>
+                    <div>
+                        <textarea
+                            name="company_description"
+                            rows={4}
+                            value={value}
+                            onChange={(e) => setValue(e.target.value)}
+                            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                            placeholder="例: ○○のイベントを主催しています。サービス内容や活動内容を簡潔に記載してください。"
+                        />
+
+                        <div className="flex items-center gap-3">
+                            <button
+                                type="button"
+                                onClick={handleSave}
+                                disabled={saving}
+                                className="inline-flex items-center rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
+                            >
+                                {saving ? "保存中..." : "保存"}
+                            </button>
+                            {msg && (
+                                <p className="m-0 text-xs text-green-700">
+                                    {msg}
+                                </p>
+                            )}
+                            {err && (
+                                <p className="m-0 text-xs text-red-600">
+                                    {err}
+                                </p>
+                            )}
+                        </div>
+
+                        <p className="m-0 text-[11px] text-gray-400">
+                            最大 2000 文字まで入力できます。誹謗中傷や不適切な表現はご遠慮ください。
+                        </p>
+                    </div>
+                </AccordionContent>
+            </AccordionItem>
+        </Accordion>
     );
 }
