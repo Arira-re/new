@@ -1,5 +1,6 @@
-// 画面ルーティング定義：管理者専用ページも追加
 import { Routes, Route } from "react-router-dom";
+import Layout from "../layout/MainLayout";
+// 画面ルーティング定義：管理者専用ページも追加
 import Home from "../pages/main/Home";
 import About from "../pages/main/About";
 import Contact from "../pages/main/Contact";
@@ -18,6 +19,7 @@ import AdminRoute from "./AdminRoutes";
 
 // イベント作成 / 詳細
 import EventCreatorRoute from "./EventCreatorRoutes";
+import RequireEventEditRole from "./RequireEventEditRole";
 import EventCreatePage from "../pages/event/EventCreatePage";
 import EventEditPage from "../pages/event/EventEditPage";
 import EventDetailPage from "../pages/event/EventDetailPage";
@@ -29,38 +31,45 @@ import NotFoundPage from "../pages/status/NotFoundPage";
 function MainRoutes() {
     return (
         <Routes>
-            {/* パブリック */}
-            <Route path="/" element={<Home />} />
-            <Route path="/about" element={<About />} />
-            <Route path="/contact" element={<Contact />} />
-            <Route path="/test" element={<Test />} />
+            <Route element={<Layout />}>
+                {/* パブリック */}
+                <Route path="/" element={<Home />} />
+                <Route path="/about" element={<About />} />
+                <Route path="/contact" element={<Contact />} />
+                <Route path="/test" element={<Test />} />
 
-            {/* プロフィール */}
-            <Route path="/users/:id" element={<UserProfilePage />} />
+                {/* プロフィール */}
+                <Route path="/users/:id" element={<UserProfilePage />} />
 
-            {/* 認証 */}
-            <Route path="/login" element={<SignIn />} />
-            <Route path="/signup" element={<SignUp />} />
-            <Route path="/password-reset" element={<PasswordResetRequest />} />
-            <Route path="/reset-password" element={<PasswordResetConfirm />} />
-            <Route path="/signup-re" element={<SignUpRe />} />
+                {/* 認証 */}
+                <Route path="/login" element={<SignIn />} />
+                <Route path="/signup" element={<SignUp />} />
+                <Route path="/password-reset" element={<PasswordResetRequest />} />
+                <Route path="/reset-password" element={<PasswordResetConfirm />} />
+                <Route path="/signup-re" element={<SignUpRe />} />
 
-            {/* 管理者専用：ログインページとダッシュボード */}
-            <Route path="/admin-login" element={<AdminLogin />} />
-            <Route element={<AdminRoute />}>
-                <Route path="/admin" element={<AdminDashboard />} />
+                {/* 管理者専用：ログインページとダッシュボード */}
+                <Route path="/admin-login" element={<AdminLogin />} />
+                <Route element={<AdminRoute />}>
+                    <Route path="/admin" element={<AdminDashboard />} />
+                </Route>
+
+                {/* イベント */}
+                <Route path="/events" element={<EventListPage />} />
+                <Route element={<EventCreatorRoute />}>
+                    <Route path="/events/new" element={<EventCreatePage />} />
+                </Route>
+
+                {/* ここがポイント：edit は専用ガードで「/events/:id に戻す（C）」 */}
+                <Route element={<RequireEventEditRole />}>
+                    <Route path="/events/:id/edit" element={<EventEditPage />} />
+                </Route>
+
+                <Route path="/events/:id" element={<EventDetailPage />} />
+
+                {/* その他は 404 */}
+                <Route path="*" element={<NotFoundPage />} />
             </Route>
-
-            {/* イベント */}
-            <Route path="/events" element={<EventListPage />} />
-            <Route element={<EventCreatorRoute />}>
-                <Route path="/events/new" element={<EventCreatePage />} />
-            </Route>
-            <Route path="/events/:id/edit" element={<EventEditPage />} />
-            <Route path="/events/:id" element={<EventDetailPage />} />
-
-            {/* その他は 404 */}
-            <Route path="*" element={<NotFoundPage />} />
         </Routes>
     );
 }
