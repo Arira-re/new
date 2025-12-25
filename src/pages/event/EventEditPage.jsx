@@ -134,6 +134,7 @@ export default function EventEditPage() {
                 setBodyMarkdown(data.body_markdown || "");
                 setIsPublished(!!data.is_published);
                 setRecurrenceKind(data.recurrence_kind || "");
+                setMainImage(data.main_image || null);
                 const names = (data.tags || []).map((t) => t.name);
                 setTagInput(names.join(", "));
                 const occs = (data.occurrences || []).map((occ) => ({
