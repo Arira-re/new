@@ -17,8 +17,6 @@ export default function EventDetailPage() {
     const [loading, setLoading] = useState(true);
     const [err, setErr] = useState(null);
     const [csvErr, setCsvErr] = useState(null);
-    const [settingsSaving, setSettingsSaving] = useState(false);
-    const [settingsErr, setSettingsErr] = useState(null);
 
     // モバイルオーバーレイ制御
     const [mobileOpen, setMobileOpen] = useState(false);
@@ -104,8 +102,6 @@ export default function EventDetailPage() {
         can_download_comments,
         download_window_from,
         download_window_until,
-        has_past_comments,
-        show_past_comments,
     } = eventData;
 
     const createdDate = public_at
@@ -154,29 +150,6 @@ export default function EventDetailPage() {
         }
     };
 
-    const handleToggleShowPast = async () => {
-        if (!isOwner || !eventData) return;
-        const next = !show_past_comments;
-        setSettingsErr(null);
-        setSettingsSaving(true);
-        try {
-            const { data } = await api.patch(
-                `/api/events/${id}/comments/settings/`,
-                { show_past_comments: next }
-            );
-            // サーバーから返ってきた最新の EventDetail をそのまま反映
-            setEventData(data);
-        } catch (e) {
-            const msg =
-                e?.response?.data?.detail ||
-                "コメント表示設定の更新に失敗しました。";
-            setSettingsErr(Array.isArray(msg) ? msg.join(" / ") : msg);
-        } finally {
-            setSettingsSaving(false);
-        }
-    };
-    // レイアウト: 2xl 以上では右側はオーバーレイ（fixed）で表示する。
-    // md 〜 xl は従来どおり2カラム（コメントがあるときのみ右カラムを表示）
     const gridClass = `mt-6 grid grid-cols-1 gap-6 ${isCommentOpen && !is2xl ? 'md:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]' : 'md:grid-cols-1'}`;
 
     return (
@@ -231,53 +204,11 @@ export default function EventDetailPage() {
                         </div>
                     )}
 
-                    {main_image && (
-                        <div className="mt-4">
-                            <img
-                                src={main_image}
-                                alt={title}
-                                className="aspect-video object-cover rounded-md border border-gray-200"
-                            />
-                        </div>
-                    )}
-
                     {/* 主催者用: コメントDLコントロール（DL可能期間内のみボタン表示） */}
                     {isOwner && (
                         <div className="mt-4 space-y-2 text-xs text-gray-800">
-                            {/* 過去コメント表示トグル（過去コメントが存在する場合のみ有効） */}
-                            {has_past_comments && (
-                                <div className="flex items-center gap-3">
-                                    <span className="text-xs text-gray-700">
-                                        過去開催分のコメント
-                                    </span>
-                                    <button
-                                        type="button"
-                                        onClick={handleToggleShowPast}
-                                        disabled={settingsSaving || isOwnerActionsDisabled}
-                                        className={
-                                            "inline-flex items-center rounded-md border px-3 py-1 text-xs font-medium " +
-                                            (settingsSaving || isOwnerActionsDisabled
-                                                ? "border-gray-200 bg-gray-100 text-gray-400"
-                                                : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50")
-                                        }
-                                        title={isOwnerActionsDisabled ? "開催中は変更できません" : ""}
-                                    >
-                                        {settingsSaving
-                                            ? "更新中..."
-                                            : show_past_comments
-                                                ? "表示中にする（過去含む）"
-                                                : "非表示にする（現在以降のみ）"}
-                                    </button>
-                                </div>
-                            )}
 
-                            {settingsErr && (
-                                <p className="mt-2 text-xs text-red-600 whitespace-pre-line">
-                                    {settingsErr}
-                                </p>
-                            )}
-
-                            {/* DLボタン: ★表示自体は can_download_comments のまま、開催中は disabled */}
+                            {/* DLボタン: 表示自体は can_download_comments のまま、開催中は disabled */}
                             {can_download_comments && (
                                 <div className="mt-3">
                                     <button
@@ -311,10 +242,9 @@ export default function EventDetailPage() {
                                             {download_window_until ? (
                                                 <>
                                                     {" ～ "}
-                                                    {new Date(download_window_until).toLocaleString(
-                                                        "ja-JP",
-                                                        { timeZone: "Asia/Tokyo" }
-                                                    )}
+                                                    {new Date(download_window_until).toLocaleString("ja-JP", {
+                                                        timeZone: "Asia/Tokyo",
+                                                    })}
                                                 </>
                                             ) : (
                                                 " 以降（最終回・無期限）"
