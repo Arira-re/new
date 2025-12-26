@@ -8,6 +8,7 @@ import rehypeRaw from "rehype-raw";
 import rehypeSanitize from "rehype-sanitize";
 import { useAuth } from "../../contexts/useAuth";
 import EventCommentsPanel from "../../components/event/EventCommentsPanel";
+import { isCommentOpenByOccurrences } from "../../utils/comments";
 
 export default function EventDetailPage() {
     const { id } = useParams();
@@ -61,14 +62,8 @@ export default function EventDetailPage() {
     }, [id]);
 
     // isCommentOpen の判定（occurrences が来てから）
-    const now = new Date();
     const occurrences = eventData?.occurrences;
-    const isCommentOpen = Array.isArray(occurrences) && occurrences.some((occ) => {
-        if (!occ?.comment_open_start || !occ?.comment_open_end) return false;
-        const start = new Date(occ.comment_open_start);
-        const end = new Date(occ.comment_open_end);
-        return start <= now && now < end;
-    });
+    const isCommentOpen = isCommentOpenByOccurrences(occurrences);
 
     // desktopOverlayOpen の初期／変更挙動:
     // - コメントが開放されていればデフォルトで表示（ただし初回読み込み時のみ自動で開く）
@@ -126,11 +121,18 @@ export default function EventDetailPage() {
         updated_at &&
         new Date(public_at).getTime() !== new Date(updated_at).getTime();
 
+    // 開催中は「主催者向け操作（DL/設定）」を無効にする
     const isOwner =
         isAuthenticated && organizer && Number(user?.id) === Number(organizer);
+    const isOwnerActionsDisabled = isOwner && isCommentOpen;
 
     const handleDownloadComments = async () => {
         setCsvErr(null);
+        // UI側でも開催中はブロック
+        if (isOwnerActionsDisabled) {
+            setCsvErr("開催中はコメントをダウンロードできません。終了後にお試しください。");
+            return;
+        }
         try {
             const res = await api.get(`/api/events/${id}/comments/export/`, {
                 responseType: "blob",
@@ -245,17 +247,20 @@ export default function EventDetailPage() {
                             {/* 過去コメント表示トグル（過去コメントが存在する場合のみ有効） */}
                             {has_past_comments && (
                                 <div className="flex items-center gap-3">
-                                    <span>過去開催分のコメント</span>
+                                    <span className="text-xs text-gray-700">
+                                        過去開催分のコメント
+                                    </span>
                                     <button
                                         type="button"
                                         onClick={handleToggleShowPast}
-                                        disabled={settingsSaving}
+                                        disabled={settingsSaving || isOwnerActionsDisabled}
                                         className={
-                                            "inline-flex items-center rounded-full px-3 py-1 border text-xs " +
-                                            (show_past_comments
-                                                ? "bg-indigo-600 border-indigo-600 text-white"
-                                                : "bg-white border-gray-300 text-gray-700")
+                                            "inline-flex items-center rounded-md border px-3 py-1 text-xs font-medium " +
+                                            (settingsSaving || isOwnerActionsDisabled
+                                                ? "border-gray-200 bg-gray-100 text-gray-400"
+                                                : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50")
                                         }
+                                        title={isOwnerActionsDisabled ? "開催中は変更できません" : ""}
                                     >
                                         {settingsSaving
                                             ? "更新中..."
@@ -267,29 +272,37 @@ export default function EventDetailPage() {
                             )}
 
                             {settingsErr && (
-                                <p className="text-[11px] text-red-600 whitespace-pre-line">
+                                <p className="mt-2 text-xs text-red-600 whitespace-pre-line">
                                     {settingsErr}
                                 </p>
                             )}
 
-                            {/* DLボタン: DL可能期間内のみ表示 */}
+                            {/* DLボタン: ★表示自体は can_download_comments のまま、開催中は disabled */}
                             {can_download_comments && (
-                                <div>
+                                <div className="mt-3">
                                     <button
                                         type="button"
                                         onClick={handleDownloadComments}
-                                        className="inline-flex items-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-800 hover:bg-gray-50"
+                                        disabled={isOwnerActionsDisabled}
+                                        className={
+                                            "inline-flex items-center rounded-md px-3 py-2 text-xs font-semibold " +
+                                            (isOwnerActionsDisabled
+                                                ? "bg-gray-200 text-gray-500"
+                                                : "bg-indigo-600 text-white hover:bg-indigo-500")
+                                        }
+                                        title={isOwnerActionsDisabled ? "開催中はダウンロードできません" : ""}
                                     >
                                         コメントをCSVでダウンロード
                                     </button>
+
                                     {csvErr && (
-                                        <p className="mt-1 text-xs text-red-600 whitespace-pre-line">
+                                        <p className="mt-2 text-xs text-red-600 whitespace-pre-line">
                                             {csvErr}
                                         </p>
                                     )}
 
                                     {(download_window_from || download_window_until) && (
-                                        <p className="mt-1 text-[10px] text-gray-500">
+                                        <p className="mt-2 text-[11px] text-gray-500">
                                             ダウンロード可能期間:{" "}
                                             {download_window_from &&
                                                 new Date(download_window_from).toLocaleString("ja-JP", {
