@@ -10,7 +10,12 @@ import { useAuth } from "../../contexts/useAuth";
  *
  * このコンポーネントは自身でコメント一覧を取得・投稿・削除を行う。
  */
-export default function EventCommentsPanel({ eventId, isOverlay = false, onClose = null }) {
+export default function EventCommentsPanel({
+    eventId,
+    isOverlay = false,
+    onClose = null,
+    canPost = true, // ★追加: 投稿を外部制御
+}) {
     const { isAuthenticated } = useAuth();
     const [comments, setComments] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -53,6 +58,7 @@ export default function EventCommentsPanel({ eventId, isOverlay = false, onClose
 
     const handleSubmit = async (e) => {
         e && e.preventDefault();
+        if (!canPost) return;
         if (!body.trim()) return;
         setPosting(true);
         setErr(null);
@@ -201,7 +207,8 @@ export default function EventCommentsPanel({ eventId, isOverlay = false, onClose
                             rows={isOverlay ? 3 : 2}
                             value={body}
                             onChange={(e) => setBody(e.target.value)}
-                            placeholder="コメントを書く..."
+                            placeholder={canPost ? "コメントを書く..." : "開催中のみコメントできます"}
+                            disabled={!canPost}
                             className="w-full rounded-md border border-gray-300 px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
                         />
                         <div className="flex items-center justify-between">
@@ -215,7 +222,7 @@ export default function EventCommentsPanel({ eventId, isOverlay = false, onClose
                                 )}
                                 <button
                                     type="submit"
-                                    disabled={posting || !body.trim()}
+                                    disabled={posting || !body.trim() || !canPost}
                                     className="inline-flex items-center rounded-md bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
                                 >
                                     {posting ? "送信中..." : "送信"}
