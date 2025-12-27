@@ -1,20 +1,14 @@
-// アプリのエントリ（ルーター + 認証コンテキスト）
-// - Router 配下に AuthProvider を置く（useNavigate を AuthContext 内で使うため）
-// - Layout で共通のヘッダー/フッターを包み、MainRoutes にページルートを定義
 import { HelmetProvider } from "react-helmet-async";
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import Layout from "./layout/MainLayout";
-import MainRoutes from "./routes/MainRoutes";
+import { BrowserRouter as Router } from "react-router-dom";
 import { AuthProvider } from "./contexts/AuthProvider";
+import MainRoutes from "./routes/MainRoutes";
 
 function App() {
   return (
     <HelmetProvider>
       <Router>
         <AuthProvider>
-          <Routes>
-            <Route path="/*" element={<Layout><MainRoutes /></Layout>} />
-          </Routes>
+          <MainRoutes />
         </AuthProvider>
       </Router>
     </HelmetProvider>

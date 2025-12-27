@@ -104,6 +104,15 @@ export default function EventEditPage() {
 
     const [recurrenceKind, setRecurrenceKind] = useState("");
     const [occurrencesSummary, setOccurrencesSummary] = useState([]);
+    // 過去イベント判定
+    const now = new Date();
+    const hasFutureOccurrence = (occurrencesSummary || []).some((occ) => {
+        if (occ.is_canceled) return false;
+        if (!occ.end_at) return false;
+        return new Date(occ.end_at) >= now;
+    });
+    const isPastEvent = occurrencesSummary.length > 0 && !hasFutureOccurrence;
+
 
     const [submitting, setSubmitting] = useState(false);
     const [err, setErr] = useState(null);
@@ -125,6 +134,7 @@ export default function EventEditPage() {
                 setBodyMarkdown(data.body_markdown || "");
                 setIsPublished(!!data.is_published);
                 setRecurrenceKind(data.recurrence_kind || "");
+                setMainImage(data.main_image || null);
                 const names = (data.tags || []).map((t) => t.name);
                 setTagInput(names.join(", "));
                 const occs = (data.occurrences || []).map((occ) => ({
@@ -139,7 +149,7 @@ export default function EventEditPage() {
                 if (status === 404) {
                     setInitialLoadError("イベントが見つかりませんでした。");
                 } else if (status === 403) {
-                setInitialLoadError("このイベントはアーカイブ済みのため編集できません。");
+                    setInitialLoadError("このイベントはアーカイブ済みのため編集できません。");
                 } else {
                     setInitialLoadError("イベント情報の取得に失敗しました。");
                 }
@@ -324,11 +334,18 @@ export default function EventEditPage() {
                         </p>
                     </div>
 
-                    {/* メイン画像 & 公開設定（改善版） */}
+                    {/* メイン画像 & 公開設定 */}
                     <div>
                         <label className="block text-sm font-medium text-gray-900 mb-2">
                             メイン画像 & 公開設定
                         </label>
+                        {/* 公開不可の警告 */}
+                        {isPastEvent && (
+                            <div className="mb-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                                このイベントは開催日時がすべて過去のため、公開と編集を保存することはできません。<br />
+                                イベント作成から新規で作り直しをお願いします。
+                            </div>
+                        )}
 
                         <div className="grid grid-cols-1 md:grid-cols-3 md:gap-6 p-4 border rounded-2xl bg-white shadow-sm">
 
@@ -367,7 +384,6 @@ export default function EventEditPage() {
                                     <p className="mt-1 text-xs text-red-600">{imageErr}</p>
                                 )}
                             </div>
-
                             {/* --- 公開設定（トグル） --- */}
                             <div className="col-span-2 flex flex-col justify-center">
                                 <p className="text-sm font-medium text-gray-800 m-0">推奨画像</p>
@@ -385,6 +401,7 @@ export default function EventEditPage() {
                                             checked={isPublished}
                                             onChange={(e) => setIsPublished(e.target.checked)}
                                             className="sr-only peer"
+                                            disabled={isPastEvent}
                                         />
                                         <div className="w-12 h-6 bg-gray-300 peer-checked:bg-indigo-600 rounded-full transition-all"></div>
                                         <div className="absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-all peer-checked:translate-x-6"></div>
@@ -489,7 +506,7 @@ export default function EventEditPage() {
                         <div className="flex gap-3">
                             <button
                                 type="submit"
-                                disabled={submitting}
+                                disabled={submitting || isPastEvent}
                                 className="inline-flex items-center justify-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
                             >
                                 {submitting ? "保存中..." : "保存する"}
