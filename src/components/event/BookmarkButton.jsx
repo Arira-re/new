@@ -31,8 +31,8 @@ function BookmarkIcon({ filled }) {
  * - onChanged?: (nextBool) => void
  *
  * API想定:
- * - POST   /api/bookmarks/   body: { event_id }
- * - DELETE /api/bookmarks/:eventId/
+ * - POST   /api/events/bookmarks/   body: { event_id }
+ * - DELETE /api/events/bookmarks/:eventId/
  */
 export default function BookmarkButton({
     eventId,
@@ -65,11 +65,11 @@ export default function BookmarkButton({
         setBusy(true);
         try {
             if (!bookmarked) {
-                await api.post("/api/bookmarks/", { event_id: eventId });
+                await api.post("/api/events/bookmarks/create/", { event_id: eventId });
                 setBookmarked(true);
                 onChanged?.(true);
             } else {
-                await api.delete(`/api/bookmarks/${eventId}/`);
+                await api.delete(`/api/events/bookmarks/${eventId}/`);
                 setBookmarked(false);
                 onChanged?.(false);
             }

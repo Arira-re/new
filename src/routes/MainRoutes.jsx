@@ -5,6 +5,7 @@ import Home from "../pages/main/Home";
 import About from "../pages/main/About";
 import Contact from "../pages/main/Contact";
 import Test from "../pages/main/Test";
+// 認証関連
 import SignIn from "../pages/auth/Sign-in";
 import SignUp from "../pages/auth/Sign-up";
 import PasswordResetRequest from "../pages/auth/PasswordResetRequest";
@@ -24,6 +25,8 @@ import EventCreatePage from "../pages/event/EventCreatePage";
 import EventEditPage from "../pages/event/EventEditPage";
 import EventDetailPage from "../pages/event/EventDetailPage";
 import EventListPage from "@/pages/event/EventListPage";
+// ブックマーク
+import BookmarkPage from "../pages/event/BookmarkPage";
 
 // HTTP ステータスページ
 import NotFoundPage from "../pages/status/NotFoundPage";
@@ -59,6 +62,9 @@ function MainRoutes() {
                 <Route element={<EventCreatorRoute />}>
                     <Route path="/events/new" element={<EventCreatePage />} />
                 </Route>
+
+                {/* ブックマーク */}
+                <Route path="/bookmarks" element={<BookmarkPage />} />
 
                 {/* ここがポイント：edit は専用ガードで「/events/:id に戻す（C）」 */}
                 <Route element={<RequireEventEditRole />}>
