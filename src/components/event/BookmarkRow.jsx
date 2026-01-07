@@ -1,13 +1,12 @@
-import React, { useState } from "react";
-import api from "@/api/client";
 import { Link } from "react-router-dom";
+import BookmarkButton from "@/components/event/BookmarkButton";
 
 function StatusBox({ status }) {
     const text =
         status === "deleted"
-            ? "この記事は削除されました"
+            ? "削除済み"
             : status === "private"
-                ? "この記事は非公開です"
+                ? "非公開"
                 : null;
 
     if (!text) return null;
@@ -27,23 +26,6 @@ export default function BookmarkRow({ item, onRemoved }) {
     const authorName = event?.author?.username || "unknown";
     const authorImg = event?.author?.profile_image || "https://placehold.co/40x40";
     const mainImage = event?.main_image || null;
-
-    const [busy, setBusy] = useState(false);
-
-    const handleRemove = async () => {
-        if (!eventId || busy) return;
-        setBusy(true);
-        try {
-            await api.delete(`/api/events/bookmarks/${eventId}/`);
-            onRemoved?.(eventId);
-        } catch (e) {
-            const msg =
-                e?.response?.data?.detail || "ブックマークの削除に失敗しました。";
-            alert(Array.isArray(msg) ? msg.join(" / ") : msg);
-        } finally {
-            setBusy(false);
-        }
-    };
 
     const Content = (
         <div className="flex items-center gap-3 p-3">
@@ -72,26 +54,16 @@ export default function BookmarkRow({ item, onRemoved }) {
                     {status === "ok" ? title : status === "private" ? "非公開のイベント" : "削除済みのイベント"}
                 </p>
 
-                <div className="mt-2 flex items-center gap-2 text-xs text-gray-600">
-                    <img
-                        src={authorImg}
-                        alt={authorName}
-                        className="h-6 w-6 rounded-full object-cover border border-gray-200"
-                    />
-                    <span className="truncate">{authorName}</span>
-                </div>
-            </div>
-
-            {/* 右：削除ボタン */}
-            <div className="shrink-0">
-                <button
-                    type="button"
-                    onClick={handleRemove}
-                    disabled={busy}
-                    className="inline-flex items-center justify-center rounded-md border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
-                >
-                    {busy ? "削除中..." : "削除"}
-                </button>
+                {status === "ok" && (
+                    <div className="mt-2 flex items-center gap-2 text-xs text-gray-600">
+                        <img
+                            src={authorImg}
+                            alt={authorName}
+                            className="h-6 w-6 rounded-full object-cover border border-gray-200"
+                        />
+                        <span className="truncate">{authorName}</span>
+                    </div>
+                )}
             </div>
         </div>
     );
@@ -99,12 +71,27 @@ export default function BookmarkRow({ item, onRemoved }) {
     // status=ok のときだけ Link にする（それ以外はリンクなし）
     if (status === "ok") {
         return (
-            <Link
-                to={`/events/${eventId}`}
-                className="block rounded-lg border border-gray-200 bg-white shadow-sm hover:bg-gray-50 transition-colors"
-            >
-                {Content}
-            </Link>
+            <div className="flex items-center justify-between rounded-lg border border-gray-200 bg-white shadow-sm">
+                <Link
+                    to={`/events/${eventId}`}
+                    className="block flex-1"
+                >
+                    {Content}
+                </Link>
+
+                {/* 削除ボタン */}
+                <div className="shrink-0 p-3">
+                    <BookmarkButton
+                        eventId={eventId}
+                        initialBookmarked={true}
+                        variant="row"
+                        className="inline-flex items-center justify-center shadow-none rounded-md border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                        onChanged={(booked) => {
+                            if (!booked) onRemoved?.(eventId);
+                        }}
+                    />
+                </div>
+            </div>
         );
     }
 
