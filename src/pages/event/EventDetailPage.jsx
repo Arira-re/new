@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import api from "../../api/client";
@@ -9,6 +9,7 @@ import rehypeSanitize from "rehype-sanitize";
 import { useAuth } from "../../contexts/useAuth";
 import EventCommentsPanel from "../../components/event/EventCommentsPanel";
 import { isCommentOpenByOccurrences } from "../../utils/comments";
+import BookmarkButton from "../../components/event/BookmarkButton";
 
 export default function EventDetailPage() {
     const { id } = useParams();
@@ -94,7 +95,6 @@ export default function EventDetailPage() {
         main_image,
         organizer,
         organizer_username,
-        recurrence_kind,
         tags,
         updated_at,
         public_at,
@@ -102,6 +102,7 @@ export default function EventDetailPage() {
         can_download_comments,
         download_window_from,
         download_window_until,
+        is_bookmarked,
     } = eventData;
 
     const createdDate = public_at
@@ -169,11 +170,40 @@ export default function EventDetailPage() {
                         </p>
                     )}
 
-                    <div className="mt-2 text-sm text-gray-600">
-                        <span>主催: {organizer_username}</span>
-                        <span className="mx-2">/</span>
-                        <span>パターン: {recurrence_kind}</span>
+                    <div className="flex items-center justify-between">
+                        <div className="flex-row">
+                            <div className="mt-2 text-sm text-gray-600">
+                                <Link
+                                    to={`/users/${organizer}`}
+                                    className="font-medium hover:underline">主催者:{organizer_username}</Link>
+                            </div>
+                            {/* 投稿日・更新日 */}
+                            <div className="mt-2 text-xs text-gray-500">
+                                {createdDate && <span>投稿日: {createdDate}</span>}
+                                {isUpdated && updatedDate && (
+                                    <span className="ml-2">更新日: {updatedDate}</span>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* PCブックマークボタン */}
+                        <div className="2xl:block hidden">
+                            <BookmarkButton
+                                eventId={Number(id)}
+                                initialBookmarked={!!is_bookmarked}
+                                variant="detail"
+                            />
+                        </div>
                     </div>
+                    {main_image && (
+                        <div className="mt-4">
+                            <img
+                                src={main_image}
+                                alt={title}
+                                className="aspect-video object-cover rounded-md border border-gray-200"
+                            />
+                        </div>
+                    )}
 
                     <div className="mt-2 flex flex-wrap gap-2">
                         {tags?.map((tag) => (
@@ -185,24 +215,6 @@ export default function EventDetailPage() {
                             </span>
                         ))}
                     </div>
-
-                    {/* 投稿日・更新日 */}
-                    <div className="mt-2 text-xs text-gray-500">
-                        {createdDate && <span>投稿日: {createdDate}</span>}
-                        {isUpdated && updatedDate && (
-                            <span className="ml-2">更新日: {updatedDate}</span>
-                        )}
-                    </div>
-
-                    {main_image && (
-                        <div className="mt-4">
-                            <img
-                                src={main_image}
-                                alt={title}
-                                className="aspect-video object-cover rounded-md border border-gray-200"
-                            />
-                        </div>
-                    )}
 
                     {/* 主催者用: コメントDLコントロール（DL可能期間内のみボタン表示） */}
                     {isOwner && (
@@ -345,15 +357,23 @@ export default function EventDetailPage() {
                 {/* モバイル：固定ボタン（右下） + オーバーレイ */}
                 {isCommentOpen && (
                     <>
-                        {/* 固定ボタン（モバイル専用） */}
                         <button
                             type="button"
                             onClick={() => setMobileOpen(true)}
-                            className="md:hidden fixed right-4 bottom-5 z-50 inline-flex items-center justify-center rounded-full bg-indigo-600 p-3 shadow-lg text-white"
+                            className="md:hidden fixed right-4 bottom-20 z-50 inline-flex items-center justify-center rounded-full bg-indigo-600 p-3 shadow-lg text-white"
                             aria-label="コメントを表示"
                         >
                             コメント
                         </button>
+
+                        {/* ブックマーク固定ボタン */}
+                        <div className="2xl:hidden fixed right-4 bottom-5 z-50">
+                            <BookmarkButton
+                                eventId={Number(id)}
+                                initialBookmarked={!!is_bookmarked}
+                                variant="detail"
+                            />
+                        </div>
 
                         {/* オーバーレイ */}
                         {mobileOpen && (

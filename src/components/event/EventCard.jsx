@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { useState } from "react";
 import api from "../../api/client";
-
+import BookmarkButton from "./BookmarkButton";
 /**
  * EventCard
  * - variant="default": 一般一覧用
@@ -20,6 +20,7 @@ export default function EventCard({ event, variant = "default", onChanged }) {
         is_published,
         is_archived,
         next_occurrence,
+        is_bookmarked,
     } = event;
 
     const authorName = author?.username ?? "unknown";
@@ -139,7 +140,7 @@ export default function EventCard({ event, variant = "default", onChanged }) {
 
     return (
         <article className="flex flex-col overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
-            <Link to={`/events/${id}`} className="block aspect-4/3 bg-gray-100 overflow-hidden">
+            <Link to={`/events/${id}`} className="relative block aspect-4/3 bg-gray-100 overflow-hidden">
                 {main_image ? (
                     <img
                         src={main_image}
@@ -149,6 +150,17 @@ export default function EventCard({ event, variant = "default", onChanged }) {
                 ) : (
                     <div className="flex h-full w-full items-center justify-center text-sm text-gray-400">
                         No Image
+                    </div>
+                )}
+
+                {/* 画像右下：ブックマークボタン */}
+                {variant === "default" && (
+                    <div className="absolute right-2 bottom-2">
+                        <BookmarkButton
+                            eventId={id}
+                            initialBookmarked={!!is_bookmarked}
+                            variant="card"
+                        />
                     </div>
                 )}
             </Link>
