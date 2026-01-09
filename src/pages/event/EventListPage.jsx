@@ -4,8 +4,57 @@ import api from "../../api/client";
 import Seo from "../../components/Seo";
 import EventCard from "../../components/event/EventCard";
 import EventSearchBar from "../../components/event/EventSearchBar";
+import useDebouncedValue from "../../hooks/useDebouncedValue";
 
 const PAGE_SIZE = 18;
+
+function buildSearchTextFromUrlParams(searchParams) {
+    const mode = (searchParams.get("mode") || "").toLowerCase();
+    if (mode === "tag") {
+        const tags = searchParams.getAll("tags").filter(Boolean);
+        if (tags.length === 0) return "";
+        return tags.map((t) => `#${t}`).join(" ");
+    }
+    if (mode === "q") {
+        return searchParams.get("q") || "";
+    }
+    return "";
+}
+
+function parseTagNamesFromText(text) {
+    const raw = (text ?? "").toString();
+    const tokens = raw.split(/[\s,]+/).filter(Boolean);
+    const tagNames = [];
+
+    for (const token of tokens) {
+        if (!token.startsWith("#")) continue;
+        const name = token.replace(/^#+/, "").trim();
+        if (!name) continue;
+        if (tagNames.includes(name)) continue;
+        tagNames.push(name);
+    }
+
+    return tagNames;
+}
+
+function buildEventListApiQuery({ sort, page, archived, mode, q, tags }) {
+    const params = new URLSearchParams();
+    if (sort) params.set("sort", sort);
+    if (page) params.set("page", String(page));
+    params.set("archived", archived ? "true" : "false");
+
+    if (mode === "tag") {
+        params.set("mode", "tag");
+        for (const tag of tags || []) {
+            params.append("tags", tag);
+        }
+    } else if (mode === "q") {
+        params.set("mode", "q");
+        if (q) params.set("q", q);
+    }
+
+    return params.toString();
+}
 
 export default function EventListPage() {
     const [searchParams] = useSearchParams();
@@ -28,7 +77,13 @@ export default function EventListPage() {
     const [loading, setLoading] = useState(true);
     const [err, setErr] = useState(null);
 
-    const [searchText, setSearchText] = useState("");
+    const [searchText, setSearchText] = useState(() => buildSearchTextFromUrlParams(searchParams));
+    const debouncedSearchText = useDebouncedValue(searchText, 400);
+
+    const modeParam = (searchParams.get("mode") || "").toLowerCase();
+    const tagsParam = searchParams.getAll("tags").filter(Boolean);
+    const qParam = searchParams.get("q") || "";
+    const tagsKey = tagsParam.join("\u0001");
 
     const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
@@ -36,14 +91,16 @@ export default function EventListPage() {
         setLoading(true);
         setErr(null);
         try {
-            const { data } = await api.get("/api/events/", {
-                params: {
-                    sort: nextSort,
-                    page: nextPage,
-                    archived: nextArchived ? "true" : "false",
-                    // page_size: PAGE_SIZE,有効にしても良いが、固定値で問題ないためコメントアウト
-                },
+            const query = buildEventListApiQuery({
+                sort: nextSort,
+                page: nextPage,
+                archived: nextArchived,
+                mode: modeParam,
+                q: qParam,
+                tags: tagsParam,
             });
+
+            const { data } = await api.get(`/api/events/?${query}`);
             setEvents(data.results || []);
             setTotalCount(data.count ?? 0);
         } catch (e) {
@@ -60,7 +117,60 @@ export default function EventListPage() {
     useEffect(() => {
         fetchEvents(page, sort, archived);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [page, sort, archived]);
+    }, [page, sort, archived, modeParam, qParam, tagsKey]);
+
+    // URLクエリが変わったら state を同期（戻る/進む、直リンク対応）
+    useEffect(() => {
+        const p = parseInt(searchParams.get("page") || "1", 10);
+        const nextPage = Number.isNaN(p) || p < 1 ? 1 : p;
+        if (nextPage !== page) setPage(nextPage);
+
+        const s = searchParams.get("sort") || "latest";
+        const nextSort = ["latest", "popular", "pickup"].includes(s) ? s : "latest";
+        if (nextSort !== sort) setSort(nextSort);
+
+        const v = (searchParams.get("archived") || "").toLowerCase();
+        const nextArchived = v === "true";
+        if (nextArchived !== archived) setArchived(nextArchived);
+
+        const nextSearchText = buildSearchTextFromUrlParams(searchParams);
+        if (nextSearchText !== searchText) setSearchText(nextSearchText);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [searchParams]);
+
+    // 入力（debounce）→ URL（mode/tags/q）へ反映
+    useEffect(() => {
+        const text = (debouncedSearchText || "").trim();
+
+        const nextMode = text.includes("#") ? "tag" : "q";
+        const nextTags = nextMode === "tag" ? parseTagNamesFromText(text) : [];
+        const nextQ = nextMode === "q" ? text : "";
+
+        const params = new URLSearchParams(window.location.search);
+
+        // search params を一旦クリア
+        params.delete("mode");
+        params.delete("q");
+        params.delete("tags");
+
+        if (nextMode === "tag" && nextTags.length > 0) {
+            params.set("mode", "tag");
+            nextTags.forEach((t) => params.append("tags", t));
+        } else if (nextMode === "q" && nextQ) {
+            params.set("mode", "q");
+            params.set("q", nextQ);
+        }
+
+        // 検索が変わったら 1ページ目に戻す
+        if (page !== 1) {
+            setPage(1);
+            params.delete("page");
+        }
+
+        const query = params.toString();
+        navigate(query ? `/events?${query}` : "/events", { replace: true });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [debouncedSearchText]);
 
     // URL クエリと state を合わせる
     useEffect(() => {
