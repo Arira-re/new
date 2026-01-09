@@ -1,0 +1,244 @@
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import api from "../../api/client";
+import useDebouncedValue from "../../hooks/useDebouncedValue";
+
+function normalizeQueryText(text) {
+    return (text ?? "").toString().trim();
+}
+
+function getTagQueryFromInput(inputValue) {
+    const text = normalizeQueryText(inputValue);
+    const hashIndex = text.lastIndexOf("#");
+    if (hashIndex < 0) return null;
+
+    const afterHash = text.slice(hashIndex + 1);
+    // 区切り（スペース/カンマ）まで
+    const token = afterHash.split(/[\s,]+/)[0] ?? "";
+    return token.trim();
+}
+
+export default function EventSearchBar({
+    value,
+    onChange,
+    debounceMs = 400,
+}) {
+    const navigate = useNavigate();
+
+    const rootRef = useRef(null);
+    const inputRef = useRef(null);
+
+    const [isOpen, setIsOpen] = useState(false);
+
+    const [allTags, setAllTags] = useState([]);
+    const [tagsLoading, setTagsLoading] = useState(false);
+
+    const [userSuggestions, setUserSuggestions] = useState([]);
+    const [usersLoading, setUsersLoading] = useState(false);
+
+    const inputValue = value ?? "";
+    const debouncedInputValue = useDebouncedValue(inputValue, debounceMs);
+
+    const isTagMode = inputValue.includes("#");
+    const tagQuery = useMemo(() => getTagQueryFromInput(inputValue), [inputValue]);
+    const debouncedUserQuery = useMemo(() => {
+        if (isTagMode) return "";
+        return normalizeQueryText(debouncedInputValue);
+    }, [debouncedInputValue, isTagMode]);
+
+    const filteredTags = useMemo(() => {
+        if (!isTagMode) return [];
+
+        const q = (tagQuery ?? "").toLowerCase();
+        if (!q) return allTags;
+        return allTags.filter((t) => (t.name || "").toLowerCase().includes(q));
+    }, [allTags, isTagMode, tagQuery]);
+
+    useEffect(() => {
+        // 入力中のみ候補表示
+        if (!normalizeQueryText(inputValue)) {
+            setIsOpen(false);
+            return;
+        }
+
+        if (filteredTags.length > 0 || userSuggestions.length > 0 || tagsLoading || usersLoading) {
+            setIsOpen(true);
+        }
+    }, [filteredTags.length, inputValue, tagsLoading, userSuggestions.length, usersLoading]);
+
+    useEffect(() => {
+        // 外側クリックで閉じる
+        const handlePointerDown = (e) => {
+            const el = rootRef.current;
+            if (!el) return;
+            if (el.contains(e.target)) return;
+            setIsOpen(false);
+        };
+
+        document.addEventListener("pointerdown", handlePointerDown);
+        return () => document.removeEventListener("pointerdown", handlePointerDown);
+    }, []);
+
+    useEffect(() => {
+        // Escapeで閉じる
+        const handleKeyDown = (e) => {
+            if (e.key === "Escape") {
+                setIsOpen(false);
+                inputRef.current?.blur?.();
+            }
+        };
+
+        document.addEventListener("keydown", handleKeyDown);
+        return () => document.removeEventListener("keydown", handleKeyDown);
+    }, []);
+
+    useEffect(() => {
+        // タグ候補は1回だけ取得（公開イベントに紐づくタグのみ）
+        let cancelled = false;
+
+        const loadTags = async () => {
+            setTagsLoading(true);
+            try {
+                const { data } = await api.get("/api/events/tags/");
+                if (cancelled) return;
+                setAllTags(Array.isArray(data) ? data : []);
+            } catch {
+                if (cancelled) return;
+                setAllTags([]);
+            } finally {
+                if (!cancelled) setTagsLoading(false);
+            }
+        };
+
+        loadTags();
+
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
+    useEffect(() => {
+        // ユーザー候補（通常検索モードのみ）
+        let cancelled = false;
+
+        const loadUsers = async () => {
+            if (!debouncedUserQuery) {
+                setUserSuggestions([]);
+                return;
+            }
+
+            setUsersLoading(true);
+            try {
+                const { data } = await api.get("/api/auth/public/users/suggest/", {
+                    params: { q: debouncedUserQuery },
+                });
+                if (cancelled) return;
+                setUserSuggestions(Array.isArray(data) ? data : []);
+            } catch {
+                if (cancelled) return;
+                setUserSuggestions([]);
+            } finally {
+                if (!cancelled) setUsersLoading(false);
+            }
+        };
+
+        loadUsers();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [debouncedUserQuery]);
+
+    const handleFocus = () => {
+        if (!normalizeQueryText(inputValue)) return;
+        setIsOpen(true);
+    };
+
+    const handleSelectTag = (tagName) => {
+        setIsOpen(false);
+        navigate(`/events?mode=tag&tags=${encodeURIComponent(tagName)}`);
+    };
+
+    const handleSelectUser = (userId) => {
+        setIsOpen(false);
+        navigate(`/users/${userId}`);
+    };
+
+    return (
+        <div ref={rootRef} className="relative w-full">
+            <input
+                ref={inputRef}
+                type="text"
+                value={inputValue}
+                onChange={(e) => onChange?.(e.target.value)}
+                onFocus={handleFocus}
+                placeholder="#タグ または キーワード"
+                className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
+            />
+
+            {isOpen ? (
+                <div className="absolute z-10 mt-2 w-full rounded-md border border-gray-200 bg-white">
+                    {/* タグ候補（タグモードのみ） */}
+                    {isTagMode ? (
+                        <div className="p-2">
+                            <div className="mb-1 text-xs text-gray-600">タグ</div>
+                            {tagsLoading ? (
+                                <div className="px-2 py-2 text-sm text-gray-600">読み込み中...</div>
+                            ) : filteredTags.length === 0 ? (
+                                <div className="px-2 py-2 text-sm text-gray-600">候補がありません</div>
+                            ) : (
+                                <div className="max-h-60 overflow-auto">
+                                    {filteredTags.map((t) => (
+                                        <button
+                                            key={t.name}
+                                            type="button"
+                                            onClick={() => handleSelectTag(t.name)}
+                                            className="flex w-full items-center justify-between rounded-md px-2 py-2 text-left text-sm hover:bg-gray-50"
+                                        >
+                                            <span>#{t.name}</span>
+                                            <span className="text-xs text-gray-500">{t.count}</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    ) : null}
+
+                    {/* ユーザー候補（通常モードのみ） */}
+                    {!isTagMode ? (
+                        <div className="p-2">
+                            <div className="mb-1 text-xs text-gray-600">ユーザー</div>
+                            {usersLoading ? (
+                                <div className="px-2 py-2 text-sm text-gray-600">読み込み中...</div>
+                            ) : userSuggestions.length === 0 ? (
+                                <div className="px-2 py-2 text-sm text-gray-600">候補がありません</div>
+                            ) : (
+                                <div className="max-h-60 overflow-auto">
+                                    {userSuggestions.map((u) => (
+                                        <button
+                                            key={u.id}
+                                            type="button"
+                                            onClick={() => handleSelectUser(u.id)}
+                                            className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm hover:bg-gray-50"
+                                        >
+                                            {u.profile_image ? (
+                                                <img
+                                                    src={u.profile_image}
+                                                    alt=""
+                                                    className="h-6 w-6 rounded-full object-cover"
+                                                />
+                                            ) : (
+                                                <div className="h-6 w-6 rounded-full bg-gray-200" />
+                                            )}
+                                            <span>{u.username}</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    ) : null}
+                </div>
+            ) : null}
+        </div>
+    );
+}

@@ -3,6 +3,7 @@ import { useSearchParams, useNavigate } from "react-router-dom";
 import api from "../../api/client";
 import Seo from "../../components/Seo";
 import EventCard from "../../components/event/EventCard";
+import EventSearchBar from "../../components/event/EventSearchBar";
 
 const PAGE_SIZE = 18;
 
@@ -26,6 +27,8 @@ export default function EventListPage() {
     });
     const [loading, setLoading] = useState(true);
     const [err, setErr] = useState(null);
+
+    const [searchText, setSearchText] = useState("");
 
     const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
@@ -61,10 +64,14 @@ export default function EventListPage() {
 
     // URL クエリと state を合わせる
     useEffect(() => {
-        const params = new URLSearchParams();
+        // 既存クエリをベースにし、ここで管理するキーだけ上書きする
+        const params = new URLSearchParams(window.location.search);
         if (sort !== "latest") params.set("sort", sort);
+        else params.delete("sort");
         if (page !== 1) params.set("page", String(page));
+        else params.delete("page");
         if (archived) params.set("archived", "true"); // archived=false は省略でOK
+        else params.delete("archived");
 
         const query = params.toString();
         navigate(query ? `/events?${query}` : "/events", { replace: true });
@@ -103,6 +110,10 @@ export default function EventListPage() {
                         <p className="text-sm text-gray-600">
                             公開中のイベントを表示しています（最大 {PAGE_SIZE} 件/ページ）。
                         </p>
+                    </div>
+
+                    <div className="w-full md:max-w-md">
+                        <EventSearchBar value={searchText} onChange={setSearchText} />
                     </div>
 
                     {/* ソート切り替え */}
