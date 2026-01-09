@@ -135,7 +135,12 @@ export default function EventEditPage() {
                 setIsPublished(!!data.is_published);
                 setRecurrenceKind(data.recurrence_kind || "");
                 setMainImage(data.main_image || null);
-                const names = (data.tags || []).map((t) => t.name);
+                const names = (data.tags || []).map((t) => t.name).filter(Boolean);
+                if ((data.recurrence_kind || "") === "simple_weekly") {
+                    if (!names.includes("定期開催")) {
+                        names.push("定期開催");
+                    }
+                }
                 setTagInput(names.join(", "));
                 const occs = (data.occurrences || []).map((occ) => ({
                     id: occ.id,
@@ -171,10 +176,16 @@ export default function EventEditPage() {
     };
 
     const buildPayload = (finalMarkdown) => {
-        const tagList = tagInput
-            .split(",")
-            .map((name) => name.trim())
-            .filter(Boolean);
+        const tagList = [];
+        const rawParts = (tagInput || "").split(/[,，]/);
+        rawParts.forEach((part) => {
+            const trimmed = (part || "").trim();
+            if (!trimmed) return;
+            const normalized = trimmed.startsWith("#") ? trimmed.slice(1).trim() : trimmed;
+            if (!normalized) return;
+            if (tagList.includes(normalized)) return;
+            tagList.push(normalized);
+        });
         return {
             title,
             body_markdown: finalMarkdown,
