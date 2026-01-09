@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useSearchParams, useNavigate } from "react-router-dom";
+import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import api from "../../api/client";
 import Seo from "../../components/Seo";
 import EventCard from "../../components/event/EventCard";
@@ -77,6 +77,11 @@ export default function EventListPage() {
     const [loading, setLoading] = useState(true);
     const [err, setErr] = useState(null);
 
+    const [users, setUsers] = useState([]);
+    const [usersLoading, setUsersLoading] = useState(false);
+    const [usersErr, setUsersErr] = useState(null);
+    const [activeTab, setActiveTab] = useState("events"); // 2xl 未満用
+
     const [searchText, setSearchText] = useState(() => buildSearchTextFromUrlParams(searchParams));
     const debouncedSearchText = useDebouncedValue(searchText, 400);
 
@@ -113,11 +118,50 @@ export default function EventListPage() {
         }
     };
 
+    const fetchUsers = async () => {
+        // 通常検索（mode=q）でのみ表示
+        if (modeParam !== "q") {
+            setUsers([]);
+            setUsersErr(null);
+            setUsersLoading(false);
+            return;
+        }
+        if (!qParam) {
+            setUsers([]);
+            setUsersErr(null);
+            setUsersLoading(false);
+            return;
+        }
+
+        setUsersLoading(true);
+        setUsersErr(null);
+        try {
+            const { data } = await api.get("/api/auth/public/users/search/", {
+                params: { q: qParam },
+            });
+            setUsers(Array.isArray(data) ? data : []);
+        } catch (e) {
+            const msg =
+                e?.response?.data?.detail ||
+                "ユーザー検索に失敗しました。";
+            setUsersErr(msg);
+            setUsers([]);
+        } finally {
+            setUsersLoading(false);
+        }
+    };
+
     // sort / page / archived が変わったら API 取得
     useEffect(() => {
         fetchEvents(page, sort, archived);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [page, sort, archived, modeParam, qParam, tagsKey]);
+
+    // mode=q のときだけ Users を取得（タブ切り替えでは再取得しない）
+    useEffect(() => {
+        fetchUsers();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [modeParam, qParam]);
 
     // URLクエリが変わったら state を同期（戻る/進む、直リンク対応）
     useEffect(() => {
@@ -135,6 +179,9 @@ export default function EventListPage() {
 
         const nextSearchText = buildSearchTextFromUrlParams(searchParams);
         if (nextSearchText !== searchText) setSearchText(nextSearchText);
+
+        const nextActiveTab = (searchParams.get("mode") || "").toLowerCase() === "q" ? activeTab : "events";
+        if (nextActiveTab !== activeTab) setActiveTab(nextActiveTab);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [searchParams]);
 
@@ -283,38 +330,130 @@ export default function EventListPage() {
                     <p>読み込み中...</p>
                 ) : err ? (
                     <p className="text-red-600">{err}</p>
-                ) : events.length === 0 ? (
-                    <p className="text-gray-600">表示できるイベントがありません。</p>
                 ) : (
                     <>
-                        {/* グリッド：PC 4列 / スマホ 2列 */}
-                        <div className="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-6">
-                            {events.map((event) => (
-                                <EventCard key={event.id} event={event} />
-                            ))}
-                        </div>
+                        {/* 2xl未満: Events/Users タブ（mode=q のときのみ表示） */}
+                        {modeParam === "q" && qParam ? (
+                            <div className="mb-4 2xl:hidden">
+                                <div className="inline-flex rounded-md border border-gray-300 bg-white p-1 text-sm">
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveTab("events")}
+                                        className={
+                                            "px-3 py-1 rounded-md " +
+                                            (activeTab === "events"
+                                                ? "bg-gray-900 text-white"
+                                                : "text-gray-700 hover:bg-gray-100")
+                                        }
+                                    >
+                                        Events
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveTab("users")}
+                                        className={
+                                            "px-3 py-1 rounded-md " +
+                                            (activeTab === "users"
+                                                ? "bg-gray-900 text-white"
+                                                : "text-gray-700 hover:bg-gray-100")
+                                        }
+                                    >
+                                        Users
+                                    </button>
+                                </div>
+                            </div>
+                        ) : null}
 
-                        {/* ページネーション */}
-                        <div className="mt-6 flex items-center justify-center gap-4 text-sm">
-                            <button
-                                type="button"
-                                onClick={handlePrev}
-                                disabled={page <= 1}
-                                className="rounded-md border border-gray-300 px-3 py-1 disabled:opacity-40 hover:bg-gray-50"
-                            >
-                                前のページ
-                            </button>
-                            <span className="text-gray-700">
-                                {page} / {totalPages}
-                            </span>
-                            <button
-                                type="button"
-                                onClick={handleNext}
-                                disabled={page >= totalPages}
-                                className="rounded-md border border-gray-300 px-3 py-1 disabled:opacity-40 hover:bg-gray-50"
-                            >
-                                次のページ
-                            </button>
+                        <div className="2xl:flex 2xl:items-start 2xl:gap-6">
+                            {/* Events */}
+                            <div className={modeParam === "q" && qParam ? "2xl:flex-1" : "w-full"}>
+                                {events.length === 0 ? (
+                                    <p className="text-gray-600">表示できるイベントがありません。</p>
+                                ) : modeParam === "q" && qParam && activeTab === "users" ? (
+                                    // 2xl未満の Users タブ表示時は Events を非表示
+                                    <div className="2xl:hidden" />
+                                ) : (
+                                    <>
+                                        {/* グリッド：PC 4列 / スマホ 2列 */}
+                                        <div className="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-6">
+                                            {events.map((event) => (
+                                                <EventCard key={event.id} event={event} />
+                                            ))}
+                                        </div>
+
+                                        {/* ページネーション */}
+                                        <div className="mt-6 flex items-center justify-center gap-4 text-sm">
+                                            <button
+                                                type="button"
+                                                onClick={handlePrev}
+                                                disabled={page <= 1}
+                                                className="rounded-md border border-gray-300 px-3 py-1 disabled:opacity-40 hover:bg-gray-50"
+                                            >
+                                                前のページ
+                                            </button>
+                                            <span className="text-gray-700">
+                                                {page} / {totalPages}
+                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={handleNext}
+                                                disabled={page >= totalPages}
+                                                className="rounded-md border border-gray-300 px-3 py-1 disabled:opacity-40 hover:bg-gray-50"
+                                            >
+                                                次のページ
+                                            </button>
+                                        </div>
+                                    </>
+                                )}
+                            </div>
+
+                            {/* Users: 2xl以上は右パネル / 2xl未満はタブ選択時のみ */}
+                            {modeParam === "q" && qParam ? (
+                                <aside
+                                    className={
+                                        "mt-6 2xl:mt-0 2xl:w-80 " +
+                                        (activeTab === "users" ? "" : "2xl:block")
+                                    }
+                                >
+                                    <div
+                                        className={
+                                            "rounded-md border border-gray-200 bg-white p-4 " +
+                                            (activeTab === "users" ? "" : "")
+                                        }
+                                    >
+                                        <div className="mb-3 text-sm font-medium text-gray-900">Users</div>
+
+                                        {usersLoading ? (
+                                            <p className="text-sm text-gray-600">読み込み中...</p>
+                                        ) : usersErr ? (
+                                            <p className="text-sm text-red-600">{usersErr}</p>
+                                        ) : users.length === 0 ? (
+                                            <p className="text-sm text-gray-600">該当ユーザーがいません。</p>
+                                        ) : (
+                                            <div className="flex flex-col gap-2">
+                                                {users.map((u) => (
+                                                    <Link
+                                                        key={u.id}
+                                                        to={`/users/${u.id}`}
+                                                        className="flex items-center gap-2 rounded-md px-2 py-2 hover:bg-gray-50"
+                                                    >
+                                                        {u.profile_image ? (
+                                                            <img
+                                                                src={u.profile_image}
+                                                                alt=""
+                                                                className="h-7 w-7 rounded-full object-cover"
+                                                            />
+                                                        ) : (
+                                                            <div className="h-7 w-7 rounded-full bg-gray-200" />
+                                                        )}
+                                                        <span className="text-sm text-gray-900">{u.username}</span>
+                                                    </Link>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                </aside>
+                            ) : null}
                         </div>
                     </>
                 )}
