@@ -172,7 +172,7 @@ export default function EventSearchBar({
                 value={inputValue}
                 onChange={(e) => onChange?.(e.target.value)}
                 onFocus={handleFocus}
-                placeholder="#タグ または キーワード"
+                placeholder="キーワードやユーザー名で検索"
                 className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
             />
 

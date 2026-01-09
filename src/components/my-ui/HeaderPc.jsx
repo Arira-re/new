@@ -18,7 +18,7 @@ export default function HeaderPc({
     const profileImageSrc = user?.profile_image || null;
 
     return (
-        <div className="mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto px-2 sm:px-4">
             <div className="h-16 flex items-center justify-between">
                 {/* 左ロゴ */}
                 <div className="flex items-center gap-8">
@@ -30,7 +30,6 @@ export default function HeaderPc({
                     <nav className="hidden md:flex items-center gap-6 text-lg">
                         <Link to="/about" className="hover:underline">About</Link>
                         <Link to="/contact" className="hover:underline">Contact</Link>
-                        <Link to="/events" className="hover:underline">Events</Link>
                     </nav>
                 </div>
 

@@ -105,6 +105,11 @@ export default function EventDetailPage() {
         is_bookmarked,
     } = eventData;
 
+    const buildTagSearchUrl = (tagName) => {
+        const name = (tagName ?? "").trim();
+        return `/events?mode=tag&tags=${encodeURIComponent(name)}`;
+    };
+
     const createdDate = public_at
         ? new Date(public_at).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo" })
         : "";
@@ -160,7 +165,7 @@ export default function EventDetailPage() {
                 description={body_markdown?.slice(0, 120) || "イベント詳細"}
             />
 
-            <article className="max-w-5xl mx-auto py-6 relative">
+            <article className="max-w-3xl mx-auto relative">
                 <header className="mb-6">
                     <h1>{title}</h1>
 
@@ -207,12 +212,14 @@ export default function EventDetailPage() {
 
                     <div className="mt-2 flex flex-wrap gap-2">
                         {tags?.map((tag) => (
-                            <span
+                            <Link
                                 key={tag.id}
-                                className="inline-flex items-center rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700"
+                                to={buildTagSearchUrl(tag?.name)}
+                                className="inline-flex items-center rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100 hover:underline"
+                                title={`#${tag?.name}`}
                             >
-                                {tag.name}
-                            </span>
+                                #{tag?.name}
+                            </Link>
                         ))}
                     </div>
 

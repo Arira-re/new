@@ -14,7 +14,7 @@ export default function EventCommentsPanel({
     eventId,
     isOverlay = false,
     onClose = null,
-    canPost = true, // ★追加: 投稿を外部制御
+    canPost = true, // 追加: 投稿を外部制御
 }) {
     const { isAuthenticated } = useAuth();
     const [comments, setComments] = useState([]);
