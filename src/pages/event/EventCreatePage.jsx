@@ -130,7 +130,7 @@ export default function EventCreatePage() {
 
         try {
             const payload = buildPayload();
-            const { data } = await api.post("/api/events/create/", payload);
+            const { data } = await api.post("/api/events/", payload);
 
             // 作成直後は必ず非公開の下書き状態として、
             // 本文・タグ・公開フラグ・本文画像は Edit ページで編集してもらう

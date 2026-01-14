@@ -184,7 +184,7 @@ export default function EventEditPage() {
         const formData = new FormData();
         formData.append("image", file);
         const { data } = await api.post(
-            `/api/events/${eventId}/body-images/`,
+            `/api/events/${eventId}/images/body/`,
             formData,
             { headers: { "Content-Type": "multipart/form-data" } }
         );
@@ -216,7 +216,7 @@ export default function EventEditPage() {
         setSubmitting(true);
         try {
             const payload = buildPayload(bodyMarkdown);
-            await api.patch(`/api/events/${id}/update/`, payload);
+            await api.patch(`/api/events/${id}/`, payload);
             navigate(`/events/${id}`, { replace: true });
         } catch (e) {
             const d = e?.response?.data;
@@ -267,7 +267,7 @@ export default function EventEditPage() {
             fd.append("main_image", file);
 
             const { data } = await api.post(
-                `/api/events/${id}/main-image/`,
+                `/api/events/${id}/images/main/`,
                 fd,
                 {
                     headers: { "Content-Type": "multipart/form-data" },
