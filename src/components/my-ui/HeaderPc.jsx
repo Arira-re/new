@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { Menu, X } from "lucide-react";
+import EventSearchBar from "../event/EventSearchBar";
 
 export default function HeaderPc({
     user,
@@ -13,13 +14,16 @@ export default function HeaderPc({
     profileRef,
     mobileOpen,
     setMobileOpen,
+    searchText,
+    setSearchText,
+    onSearch,
 }) {
     const profileInitial = user?.username ? user.username[0].toUpperCase() : "?";
     const profileImageSrc = user?.profile_image || null;
 
     return (
         <div className="mx-auto px-2 sm:px-4">
-            <div className="h-16 flex items-center justify-between">
+            <div className="h-16 flex items-center">
                 {/* 左ロゴ */}
                 <div className="flex items-center gap-8">
                     <Link to="/" className="text-2xl font-bold">
@@ -33,8 +37,26 @@ export default function HeaderPc({
                     </nav>
                 </div>
 
+                {/* 中央（md以上で表示） */}
+                <div className="hidden md:flex flex-1 justify-center px-4 text-black">
+                    <div className="w-full max-w-lg">
+                        <div className="flex items-center gap-2">
+                            <div className="flex-1">
+                                <EventSearchBar value={searchText} onChange={setSearchText} />
+                            </div>
+                            <button
+                                type="button"
+                                onClick={onSearch}
+                                className="rounded-md bg-indigo-600 px-3 py-2 text-sm text-white hover:bg-indigo-500"
+                            >
+                                検索
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
                 {/* 右側 */}
-                <div className="flex items-center gap-4" ref={profileRef}>
+                <div className="ml-auto flex items-center gap-4" ref={profileRef}>
                     {/* PCのログイン状態 */}
                     <div className="hidden md:flex items-center gap-4">
                         {isAdmin && (

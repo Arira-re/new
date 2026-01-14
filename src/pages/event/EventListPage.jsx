@@ -4,7 +4,7 @@ import api from "../../api/client";
 import Seo from "../../components/Seo";
 import EventCard from "../../components/event/EventCard";
 import EventSearchBar from "../../components/event/EventSearchBar";
-import useDebouncedValue from "../../hooks/useDebouncedValue";
+import MobileSearchOverlay from "../../components/event/MobileSearchOverlay";
 
 const PAGE_SIZE = 18;
 
@@ -59,6 +59,7 @@ function buildEventListApiQuery({ sort, page, archived, mode, q, tags }) {
 export default function EventListPage() {
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
+    const [mobileSearchText, setMobileSearchText] = useState(() => buildSearchTextFromUrlParams(searchParams));
 
     const [events, setEvents] = useState([]);
     const [totalCount, setTotalCount] = useState(0);
@@ -81,9 +82,6 @@ export default function EventListPage() {
     const [usersLoading, setUsersLoading] = useState(false);
     const [usersErr, setUsersErr] = useState(null);
     const [activeTab, setActiveTab] = useState("events"); // 2xl 未満用
-
-    const [searchText, setSearchText] = useState(() => buildSearchTextFromUrlParams(searchParams));
-    const debouncedSearchText = useDebouncedValue(searchText, 400);
 
     const modeParam = (searchParams.get("mode") || "").toLowerCase();
     const tagsParam = searchParams.getAll("tags").filter(Boolean);
@@ -177,47 +175,40 @@ export default function EventListPage() {
         const nextArchived = v === "true";
         if (nextArchived !== archived) setArchived(nextArchived);
 
-        const nextSearchText = buildSearchTextFromUrlParams(searchParams);
-        if (nextSearchText !== searchText) setSearchText(nextSearchText);
+        const nextMobileSearchText = buildSearchTextFromUrlParams(searchParams);
+        if (nextMobileSearchText !== mobileSearchText) setMobileSearchText(nextMobileSearchText);
 
         const nextActiveTab = (searchParams.get("mode") || "").toLowerCase() === "q" ? activeTab : "events";
         if (nextActiveTab !== activeTab) setActiveTab(nextActiveTab);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [searchParams]);
 
-    // 入力（debounce）→ URL（mode/tags/q）へ反映
-    useEffect(() => {
-        const text = (debouncedSearchText || "").trim();
-
-        const nextMode = text.includes("#") ? "tag" : "q";
-        const nextTags = nextMode === "tag" ? parseTagNamesFromText(text) : [];
-        const nextQ = nextMode === "q" ? text : "";
-
+    const executeMobileSearch = () => {
+        const text = (mobileSearchText || "").trim();
         const params = new URLSearchParams(window.location.search);
-
-        // search params を一旦クリア
         params.delete("mode");
         params.delete("q");
         params.delete("tags");
+        params.delete("page");
 
-        if (nextMode === "tag" && nextTags.length > 0) {
-            params.set("mode", "tag");
-            nextTags.forEach((t) => params.append("tags", t));
-        } else if (nextMode === "q" && nextQ) {
-            params.set("mode", "q");
-            params.set("q", nextQ);
-        }
+        if (text) {
+            const nextMode = text.includes("#") ? "tag" : "q";
+            const nextTags = nextMode === "tag" ? parseTagNamesFromText(text) : [];
+            const nextQ = nextMode === "q" ? text : "";
 
-        // 検索が変わったら 1ページ目に戻す
-        if (page !== 1) {
-            setPage(1);
-            params.delete("page");
+            if (nextMode === "tag" && nextTags.length > 0) {
+                params.set("mode", "tag");
+                nextTags.forEach((t) => params.append("tags", t));
+            } else if (nextMode === "q" && nextQ) {
+                params.set("mode", "q");
+                params.set("q", nextQ);
+            }
         }
 
         const query = params.toString();
-        navigate(query ? `/events?${query}` : "/events", { replace: true });
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [debouncedSearchText]);
+        const target = query ? `/events?${query}` : "/events";
+        window.location.assign(target);
+    };
 
     // URL クエリと state を合わせる
     useEffect(() => {
@@ -258,6 +249,12 @@ export default function EventListPage() {
             <Seo
                 title="イベント一覧"
                 description="公開されているイベントを新着順・人気順・ピックアップで表示します。"
+            />
+
+            <MobileSearchOverlay
+                value={mobileSearchText}
+                onChange={setMobileSearchText}
+                onSubmit={executeMobileSearch}
             />
 
 

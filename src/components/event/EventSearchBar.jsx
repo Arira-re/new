@@ -22,6 +22,8 @@ export default function EventSearchBar({
     value,
     onChange,
     debounceMs = 400,
+    autoFocus = false,
+    onSubmit,
 }) {
     const navigate = useNavigate();
 
@@ -164,6 +166,16 @@ export default function EventSearchBar({
         navigate(`/users/${userId}`);
     };
 
+    const handleKeyDown = (e) => {
+        if (e.key !== "Enter") return;
+        // IME変換中のEnterは無視
+        if (e.nativeEvent?.isComposing) return;
+        if (typeof onSubmit !== "function") return;
+        e.preventDefault();
+        setIsOpen(false);
+        onSubmit(inputValue);
+    };
+
     return (
         <div ref={rootRef} className="relative w-full">
             <input
@@ -172,12 +184,14 @@ export default function EventSearchBar({
                 value={inputValue}
                 onChange={(e) => onChange?.(e.target.value)}
                 onFocus={handleFocus}
+                onKeyDown={handleKeyDown}
+                autoFocus={autoFocus}
                 placeholder="キーワードやユーザー名で検索"
                 className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
             />
 
             {isOpen ? (
-                <div className="absolute z-10 mt-2 w-full rounded-md border border-gray-200 bg-white">
+                <div className="absolute left-0 right-0 z-50 mt-2 max-h-[60vh] overflow-hidden rounded-md border border-gray-200 bg-white">
                     {/* タグ候補（タグモードのみ） */}
                     {isTagMode ? (
                         <div className="p-2">
@@ -193,10 +207,10 @@ export default function EventSearchBar({
                                             key={t.name}
                                             type="button"
                                             onClick={() => handleSelectTag(t.name)}
-                                            className="flex w-full items-center justify-between rounded-md px-2 py-2 text-left text-sm hover:bg-gray-50"
+                                            className="flex w-full min-w-0 items-center justify-between gap-2 rounded-md px-2 py-2 text-left text-sm hover:bg-gray-50"
                                         >
-                                            <span>#{t.name}</span>
-                                            <span className="text-xs text-gray-500">{t.count}</span>
+                                            <span className="truncate">#{t.name}</span>
+                                            <span className="shrink-0 text-xs text-gray-500">{t.count}</span>
                                         </button>
                                     ))}
                                 </div>
@@ -219,7 +233,7 @@ export default function EventSearchBar({
                                             key={u.id}
                                             type="button"
                                             onClick={() => handleSelectUser(u.id)}
-                                            className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm hover:bg-gray-50"
+                                            className="flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-2 text-left text-sm hover:bg-gray-50"
                                         >
                                             {u.profile_image ? (
                                                 <img
@@ -230,7 +244,7 @@ export default function EventSearchBar({
                                             ) : (
                                                 <div className="h-6 w-6 rounded-full bg-gray-200" />
                                             )}
-                                            <span>{u.username}</span>
+                                            <span className="truncate">{u.username}</span>
                                         </button>
                                     ))}
                                 </div>
