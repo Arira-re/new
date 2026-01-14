@@ -31,6 +31,7 @@ export default function EventSearchBar({
     const inputRef = useRef(null);
 
     const [isOpen, setIsOpen] = useState(false);
+    const [isFocused, setIsFocused] = useState(false);
 
     const [allTags, setAllTags] = useState([]);
     const [tagsLoading, setTagsLoading] = useState(false);
@@ -57,7 +58,12 @@ export default function EventSearchBar({
     }, [allTags, isTagMode, tagQuery]);
 
     useEffect(() => {
-        // 入力中のみ候補表示
+        // フォーカス中のみ候補表示
+        if (!isFocused) {
+            setIsOpen(false);
+            return;
+        }
+
         if (!normalizeQueryText(inputValue)) {
             setIsOpen(false);
             return;
@@ -66,7 +72,7 @@ export default function EventSearchBar({
         if (filteredTags.length > 0 || userSuggestions.length > 0 || tagsLoading || usersLoading) {
             setIsOpen(true);
         }
-    }, [filteredTags.length, inputValue, tagsLoading, userSuggestions.length, usersLoading]);
+    }, [filteredTags.length, inputValue, isFocused, tagsLoading, userSuggestions.length, usersLoading]);
 
     useEffect(() => {
         // 外側クリックで閉じる
@@ -152,8 +158,14 @@ export default function EventSearchBar({
     }, [debouncedUserQuery]);
 
     const handleFocus = () => {
+        setIsFocused(true);
         if (!normalizeQueryText(inputValue)) return;
         setIsOpen(true);
+    };
+
+    const handleBlur = () => {
+        setIsFocused(false);
+        setIsOpen(false);
     };
 
     const handleSelectTag = (tagName) => {
@@ -184,6 +196,7 @@ export default function EventSearchBar({
                 value={inputValue}
                 onChange={(e) => onChange?.(e.target.value)}
                 onFocus={handleFocus}
+                onBlur={handleBlur}
                 onKeyDown={handleKeyDown}
                 autoFocus={autoFocus}
                 placeholder="キーワードやユーザー名で検索"
@@ -206,6 +219,7 @@ export default function EventSearchBar({
                                         <button
                                             key={t.name}
                                             type="button"
+                                            onMouseDown={(e) => e.preventDefault()}
                                             onClick={() => handleSelectTag(t.name)}
                                             className="flex w-full min-w-0 items-center justify-between gap-2 rounded-md px-2 py-2 text-left text-sm hover:bg-gray-50"
                                         >
@@ -232,6 +246,7 @@ export default function EventSearchBar({
                                         <button
                                             key={u.id}
                                             type="button"
+                                            onMouseDown={(e) => e.preventDefault()}
                                             onClick={() => handleSelectUser(u.id)}
                                             className="flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-2 text-left text-sm hover:bg-gray-50"
                                         >
