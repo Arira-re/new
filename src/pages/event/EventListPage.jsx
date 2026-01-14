@@ -5,7 +5,7 @@ import Seo from "../../components/Seo";
 import EventCard from "../../components/event/EventCard";
 import EventSearchBar from "../../components/event/EventSearchBar";
 import MobileSearchOverlay from "../../components/event/MobileSearchOverlay";
-import useEventSearch from "../../hooks/useEventSearch";
+import useEventSearch from "../../hooks/event/useEventSearch";
 
 const PAGE_SIZE = 18;
 
