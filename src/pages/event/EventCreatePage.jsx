@@ -134,7 +134,13 @@ export default function EventCreatePage() {
 
             // 作成直後は必ず非公開の下書き状態として、
             // 本文・タグ・公開フラグ・本文画像は Edit ページで編集してもらう
-            navigate(`/events/${data.id}/edit`, { replace: true });
+            navigate(`/events/${data.id}/edit`, {
+                replace: true,
+                state: {
+                    fromCreate: true,
+                    createdRecurrenceKind: recurrenceKind,
+                },
+            });
         } catch (e) {
             const d = e?.response?.data;
             if (d && typeof d === "object") {

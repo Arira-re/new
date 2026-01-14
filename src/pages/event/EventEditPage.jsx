@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
 import {
     MDXEditor,
     headingsPlugin,
@@ -93,6 +93,8 @@ function BlockTypeSelectJapanese() {
 export default function EventEditPage() {
     const { id } = useParams();
     const navigate = useNavigate();
+    const location = useLocation();
+    const initialNavStateRef = useRef(location?.state);
 
     const [loading, setLoading] = useState(true);
     const [initialLoadError, setInitialLoadError] = useState(null);
@@ -136,12 +138,26 @@ export default function EventEditPage() {
                 setRecurrenceKind(data.recurrence_kind || "");
                 setMainImage(data.main_image || null);
                 const names = (data.tags || []).map((t) => t.name).filter(Boolean);
-                if ((data.recurrence_kind || "") === "simple_weekly") {
-                    if (!names.includes("定期開催")) {
-                        names.push("定期開催");
-                    }
+                const navState = initialNavStateRef.current;
+                const isFromCreate = !!navState?.fromCreate;
+                const createdRecurrenceKind = navState?.createdRecurrenceKind;
+                if (
+                    isFromCreate &&
+                    createdRecurrenceKind === "simple_weekly" &&
+                    (data.recurrence_kind || "") === "simple_weekly" &&
+                    !names.includes("定期開催")
+                ) {
+                    names.push("定期開催");
                 }
                 setTagInput(names.join(", "));
+
+                // Create→Edit の state は初回表示で消費してクリアする（戻る操作などで再付与されないように）
+                if (isFromCreate) {
+                    navigate(`${location.pathname}${location.search}${location.hash}`, {
+                        replace: true,
+                        state: null,
+                    });
+                }
                 const occs = (data.occurrences || []).map((occ) => ({
                     id: occ.id,
                     start_at: occ.start_at,
