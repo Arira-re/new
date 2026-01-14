@@ -41,6 +41,8 @@ export default function EventListPage() {
         executeMobileSearch,
     } = useEventSearch();
 
+    const mobileSearchTriggerLabel = (mobileSearchText || "").trim() || "検索";
+
     const [events, setEvents] = useState([]);
     const [totalCount, setTotalCount] = useState(0);
     const [page, setPage] = useState(() => {
@@ -200,6 +202,7 @@ export default function EventListPage() {
                 value={mobileSearchText}
                 onChange={setMobileSearchText}
                 onSubmit={executeMobileSearch}
+                triggerLabel={mobileSearchTriggerLabel}
             />
 
 
