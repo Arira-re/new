@@ -1,41 +1,13 @@
 import React, { useEffect, useState } from "react";
-import { Link, useSearchParams, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import api from "../../api/client";
 import Seo from "../../components/Seo";
 import EventCard from "../../components/event/EventCard";
 import EventSearchBar from "../../components/event/EventSearchBar";
 import MobileSearchOverlay from "../../components/event/MobileSearchOverlay";
+import useEventSearch from "../../hooks/useEventSearch";
 
 const PAGE_SIZE = 18;
-
-function buildSearchTextFromUrlParams(searchParams) {
-    const mode = (searchParams.get("mode") || "").toLowerCase();
-    if (mode === "tag") {
-        const tags = searchParams.getAll("tags").filter(Boolean);
-        if (tags.length === 0) return "";
-        return tags.map((t) => `#${t}`).join(" ");
-    }
-    if (mode === "q") {
-        return searchParams.get("q") || "";
-    }
-    return "";
-}
-
-function parseTagNamesFromText(text) {
-    const raw = (text ?? "").toString();
-    const tokens = raw.split(/[\s,]+/).filter(Boolean);
-    const tagNames = [];
-
-    for (const token of tokens) {
-        if (!token.startsWith("#")) continue;
-        const name = token.replace(/^#+/, "").trim();
-        if (!name) continue;
-        if (tagNames.includes(name)) continue;
-        tagNames.push(name);
-    }
-
-    return tagNames;
-}
 
 function buildEventListApiQuery({ sort, page, archived, mode, q, tags }) {
     const params = new URLSearchParams();
@@ -57,9 +29,17 @@ function buildEventListApiQuery({ sort, page, archived, mode, q, tags }) {
 }
 
 export default function EventListPage() {
-    const [searchParams] = useSearchParams();
     const navigate = useNavigate();
-    const [mobileSearchText, setMobileSearchText] = useState(() => buildSearchTextFromUrlParams(searchParams));
+    const {
+        searchParams,
+        modeParam,
+        tagsParam,
+        qParam,
+        tagsKey,
+        mobileSearchText,
+        setMobileSearchText,
+        executeMobileSearch,
+    } = useEventSearch();
 
     const [events, setEvents] = useState([]);
     const [totalCount, setTotalCount] = useState(0);
@@ -82,11 +62,6 @@ export default function EventListPage() {
     const [usersLoading, setUsersLoading] = useState(false);
     const [usersErr, setUsersErr] = useState(null);
     const [activeTab, setActiveTab] = useState("events"); // 2xl 未満用
-
-    const modeParam = (searchParams.get("mode") || "").toLowerCase();
-    const tagsParam = searchParams.getAll("tags").filter(Boolean);
-    const qParam = searchParams.get("q") || "";
-    const tagsKey = tagsParam.join("\u0001");
 
     const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
@@ -175,40 +150,10 @@ export default function EventListPage() {
         const nextArchived = v === "true";
         if (nextArchived !== archived) setArchived(nextArchived);
 
-        const nextMobileSearchText = buildSearchTextFromUrlParams(searchParams);
-        if (nextMobileSearchText !== mobileSearchText) setMobileSearchText(nextMobileSearchText);
-
         const nextActiveTab = (searchParams.get("mode") || "").toLowerCase() === "q" ? activeTab : "events";
         if (nextActiveTab !== activeTab) setActiveTab(nextActiveTab);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [searchParams]);
-
-    const executeMobileSearch = () => {
-        const text = (mobileSearchText || "").trim();
-        const params = new URLSearchParams(window.location.search);
-        params.delete("mode");
-        params.delete("q");
-        params.delete("tags");
-        params.delete("page");
-
-        if (text) {
-            const nextMode = text.includes("#") ? "tag" : "q";
-            const nextTags = nextMode === "tag" ? parseTagNamesFromText(text) : [];
-            const nextQ = nextMode === "q" ? text : "";
-
-            if (nextMode === "tag" && nextTags.length > 0) {
-                params.set("mode", "tag");
-                nextTags.forEach((t) => params.append("tags", t));
-            } else if (nextMode === "q" && nextQ) {
-                params.set("mode", "q");
-                params.set("q", nextQ);
-            }
-        }
-
-        const query = params.toString();
-        const target = query ? `/events?${query}` : "/events";
-        window.location.assign(target);
-    };
 
     // URL クエリと state を合わせる
     useEffect(() => {
