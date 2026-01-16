@@ -4,7 +4,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/auth/useAuth";
-import Seo from "../../components/Seo.jsx";
+import Seo from "@/components/Seo.jsx";
 export default function SignIn() {
     const { login } = useAuth();
     const [username, setUsername] = useState("");

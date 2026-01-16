@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import Test from "./Test.jsx";
-import Seo from "../../components/Seo.jsx";
-import useHeaderSearch from "../../hooks/useHeaderSearch";
+import Seo from "@/components/Seo.jsx";
+import useHeaderSearch from "@/hooks/useHeaderSearch";
 export default function Home() {
     useHeaderSearch({ mobile: true });
 

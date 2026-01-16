@@ -2,14 +2,14 @@ import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import api from "../../api/client";
-import Seo from "../../components/Seo";
+import api from "@/api/client";
+import Seo from "@/components/Seo";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize from "rehype-sanitize";
 import { useAuth } from "@/contexts/auth/useAuth";
-import EventCommentsPanel from "../../components/event/EventCommentsPanel";
-import { isCommentOpenByOccurrences } from "../../utils/comments";
-import BookmarkButton from "../../components/event/BookmarkButton";
+import EventCommentsPanel from "@/components/event/EventCommentsPanel";
+import { isCommentOpenByOccurrences } from "@/utils/comments";
+import BookmarkButton from "@/components/event/BookmarkButton";
 
 export default function EventDetailPage() {
     const { id } = useParams();

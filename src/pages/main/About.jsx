@@ -1,4 +1,4 @@
-import Seo from "../../components/Seo.jsx";
+import Seo from "@/components/Seo.jsx";
 export default function About() {
     return (
         <>

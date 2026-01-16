@@ -1,9 +1,9 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import api from "../../api/client";
+import api from "@/api/client";
 import { useAuth } from "@/contexts/auth/useAuth";
-import Seo from "../../components/Seo";
-import EventCard from "../../components/event/EventCard";
+import Seo from "@/components/Seo";
+import EventCard from "@/components/event/EventCard";
 import {
     Accordion,
     AccordionItem,

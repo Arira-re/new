@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import api from "../../api/client";
-import useDebouncedValue from "../../hooks/useDebouncedValue";
+import api from "@/api/client";
+import useDebouncedValue from "@/hooks/useDebouncedValue";
 
 function normalizeQueryText(text) {
     return (text ?? "").toString().trim();

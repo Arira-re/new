@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import api from "../../api/client";
-import Seo from "../../components/Seo.jsx";
+import api from "@/api/client";
+import Seo from "@/components/Seo.jsx";
 export default function SignUp() {
     const navigate = useNavigate();
     const [username, setUsername] = useState("");
