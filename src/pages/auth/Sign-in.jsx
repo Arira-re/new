@@ -3,7 +3,7 @@
 // - 成功で Home('/') に遷移、失敗時はメッセージ表示
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { useAuth } from "../../contexts/useAuth";
+import { useAuth } from "@/contexts/auth/useAuth";
 import Seo from "../../components/Seo.jsx";
 export default function SignIn() {
     const { login } = useAuth();

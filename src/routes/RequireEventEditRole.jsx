@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useParams } from "react-router-dom";
-import { useAuth } from "../contexts/useAuth";
+import { useAuth } from "@/contexts/auth/useAuth";
 import StatusPage from "../pages/status/StatusPage";
 
 export default function RequireEventEditRole() {

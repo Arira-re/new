@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { useAuth } from "../../contexts/useAuth";
-import { useHeaderSearchContext } from "../../contexts/HeaderSearchContext";
+import { useAuth } from "@/contexts/auth/useAuth";
+import { useHeaderSearchContext } from "@/contexts/headerSearch/HeaderSearchContext";
 import MobileSearchOverlay from "../event/MobileSearchOverlay";
 
 import HeaderPc from "./HeaderPc";

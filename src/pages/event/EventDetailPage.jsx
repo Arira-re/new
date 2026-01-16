@@ -6,7 +6,7 @@ import api from "../../api/client";
 import Seo from "../../components/Seo";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize from "rehype-sanitize";
-import { useAuth } from "../../contexts/useAuth";
+import { useAuth } from "@/contexts/auth/useAuth";
 import EventCommentsPanel from "../../components/event/EventCommentsPanel";
 import { isCommentOpenByOccurrences } from "../../utils/comments";
 import BookmarkButton from "../../components/event/BookmarkButton";

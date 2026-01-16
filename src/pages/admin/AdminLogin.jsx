@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useAuth } from "../../contexts/useAuth";
+import { useAuth } from "@/contexts/auth/useAuth";
 import Seo from "../../components/Seo";
 export default function AdminLogin() {
     const { adminLogin } = useAuth();

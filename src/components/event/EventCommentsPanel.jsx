@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import api from "../../api/client";
-import { useAuth } from "../../contexts/useAuth";
+import { useAuth } from "@/contexts/auth/useAuth";
 
 /**
  * props:

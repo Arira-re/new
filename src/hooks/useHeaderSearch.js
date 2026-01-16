@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useHeaderSearchContext } from "../contexts/HeaderSearchContext";
+import { useHeaderSearchContext } from "@/contexts/headerSearch/HeaderSearchContext";
 
 /**
  * ページ側から Header の検索バー表示（Mobile）を宣言する。
