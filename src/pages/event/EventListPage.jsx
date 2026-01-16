@@ -3,9 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import api from "../../api/client";
 import Seo from "../../components/Seo";
 import EventCard from "../../components/event/EventCard";
-import EventSearchBar from "../../components/event/EventSearchBar";
-import MobileSearchOverlay from "../../components/event/MobileSearchOverlay";
 import useEventSearch from "../../hooks/event/useEventSearch";
+import useHeaderSearch from "../../hooks/useHeaderSearch";
 
 const PAGE_SIZE = 18;
 
@@ -36,12 +35,9 @@ export default function EventListPage() {
         tagsParam,
         qParam,
         tagsKey,
-        mobileSearchText,
-        setMobileSearchText,
-        executeMobileSearch,
     } = useEventSearch();
 
-    const mobileSearchTriggerLabel = (mobileSearchText || "").trim() || "検索";
+    useHeaderSearch({ mobile: true });
 
     const [events, setEvents] = useState([]);
     const [totalCount, setTotalCount] = useState(0);
@@ -197,14 +193,6 @@ export default function EventListPage() {
                 title="イベント一覧"
                 description="公開されているイベントを新着順・人気順・ピックアップで表示します。"
             />
-
-            <MobileSearchOverlay
-                value={mobileSearchText}
-                onChange={setMobileSearchText}
-                onSubmit={executeMobileSearch}
-                triggerLabel={mobileSearchTriggerLabel}
-            />
-
 
             <header className="mb-6 gap-4 md:flex-row md:items-center md:justify-between">
                 <div className="mb-4">
