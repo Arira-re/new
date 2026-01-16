@@ -1,6 +1,8 @@
 import { useState, useRef, useEffect } from "react";
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../contexts/useAuth";
+import { useHeaderSearchContext } from "../../contexts/HeaderSearchContext";
+import MobileSearchOverlay from "../event/MobileSearchOverlay";
 
 import HeaderPc from "./HeaderPc";
 import HeaderMobile from "./HeaderMobile";
@@ -36,36 +38,33 @@ function parseTagNamesFromText(text) {
 
 export default function Header() {
     const { user, isAuthenticated, isCorporate, isAdmin, logout } = useAuth();
-    const location = useLocation();
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
+    const { mobileSearchEnabled } = useHeaderSearchContext();
 
     const [profileMenuOpen, setProfileMenuOpen] = useState(false);
     const profileRef = useRef(null);
 
     const [mobileOpen, setMobileOpen] = useState(false);
 
-    const isEventsPage = location.pathname.startsWith("/events");
     const [searchText, setSearchText] = useState(() => {
-        if (!isEventsPage) return "";
         return buildSearchTextFromUrlParams(searchParams);
     });
 
-    // /events のURLクエリが変わったら入力値を同期（戻る/進む、直リンク対応）
+    const mobileSearchTriggerLabel = (searchText || "").trim() || "検索";
+
+    // URLクエリが変わったら入力値を同期（戻る/進む、直リンク対応）
     useEffect(() => {
-        if (!isEventsPage) return;
         const nextSearchText = buildSearchTextFromUrlParams(searchParams);
         if (nextSearchText !== searchText) setSearchText(nextSearchText);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [isEventsPage, searchParams]);
+    }, [searchParams]);
 
     // 検索ボタン押下時のみ、/events へ遷移してページ更新（負荷対策）
     const executeSearch = () => {
         const text = (searchText || "").trim();
 
-        const params = isEventsPage
-            ? new URLSearchParams(window.location.search)
-            : new URLSearchParams();
+        const params = new URLSearchParams(window.location.search);
 
         params.delete("mode");
         params.delete("q");
@@ -141,6 +140,17 @@ export default function Header() {
                 onSearch={executeSearch}
                 iconError={null}
             />
+
+            {mobileSearchEnabled ? (
+                <div className="px-2 sm:px-4">
+                    <MobileSearchOverlay
+                        value={searchText}
+                        onChange={setSearchText}
+                        onSubmit={executeSearch}
+                        triggerLabel={mobileSearchTriggerLabel}
+                    />
+                </div>
+            ) : null}
 
             <HeaderMobile
                 user={user}
