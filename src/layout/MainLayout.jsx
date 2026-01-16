@@ -1,6 +1,6 @@
 import { Outlet } from "react-router-dom";
 import { Header, Footer } from "@/components/my-ui";
-import { HeaderSearchProvider } from "@/contexts/headerSearch/HeaderSearchContext";
+import { HeaderSearchProvider } from "@/contexts/headerSearch/HeaderSearchProvider";
 
 export default function Layout() {
     return (
