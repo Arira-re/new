@@ -23,9 +23,6 @@ export default function HeaderMobile({
                     <Link to="/contact" className="px-2 py-2 hover:bg-gray-700 rounded-md" onClick={() => setMobileOpen(false)}>
                         Contact
                     </Link>
-                    <Link to="/events" className="px-2 py-2 hover:bg-gray-700 rounded-md" onClick={() => setMobileOpen(false)}>
-                        Events
-                    </Link>
                 </nav>
 
                 <div className="border-t border-gray-700 pt-3">

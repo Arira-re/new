@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
 import {
     MDXEditor,
     headingsPlugin,
@@ -25,8 +25,8 @@ import {
 } from "@mdxeditor/editor";
 import { linkDialogPlugin, diffSourcePlugin } from "@mdxeditor/editor";
 import "@mdxeditor/editor/style.css";
-import api from "../../api/client";
-import Seo from "../../components/Seo";
+import api from "@/api/client";
+import Seo from "@/components/Seo";
 
 function BlockTypeSelectJapanese() {
     // 簡易翻訳マップ(これほかにも流用できそう)
@@ -93,6 +93,8 @@ function BlockTypeSelectJapanese() {
 export default function EventEditPage() {
     const { id } = useParams();
     const navigate = useNavigate();
+    const location = useLocation();
+    const initialNavStateRef = useRef(location?.state);
 
     const [loading, setLoading] = useState(true);
     const [initialLoadError, setInitialLoadError] = useState(null);
@@ -104,6 +106,15 @@ export default function EventEditPage() {
 
     const [recurrenceKind, setRecurrenceKind] = useState("");
     const [occurrencesSummary, setOccurrencesSummary] = useState([]);
+    // 過去イベント判定
+    const now = new Date();
+    const hasFutureOccurrence = (occurrencesSummary || []).some((occ) => {
+        if (occ.is_canceled) return false;
+        if (!occ.end_at) return false;
+        return new Date(occ.end_at) >= now;
+    });
+    const isPastEvent = occurrencesSummary.length > 0 && !hasFutureOccurrence;
+
 
     const [submitting, setSubmitting] = useState(false);
     const [err, setErr] = useState(null);
@@ -125,8 +136,28 @@ export default function EventEditPage() {
                 setBodyMarkdown(data.body_markdown || "");
                 setIsPublished(!!data.is_published);
                 setRecurrenceKind(data.recurrence_kind || "");
-                const names = (data.tags || []).map((t) => t.name);
+                setMainImage(data.main_image || null);
+                const names = (data.tags || []).map((t) => t.name).filter(Boolean);
+                const navState = initialNavStateRef.current;
+                const isFromCreate = !!navState?.fromCreate;
+                const createdRecurrenceKind = navState?.createdRecurrenceKind;
+                if (
+                    isFromCreate &&
+                    createdRecurrenceKind === "simple_weekly" &&
+                    (data.recurrence_kind || "") === "simple_weekly" &&
+                    !names.includes("定期開催")
+                ) {
+                    names.push("定期開催");
+                }
                 setTagInput(names.join(", "));
+
+                // Create→Edit の state は初回表示で消費してクリアする（戻る操作などで再付与されないように）
+                if (isFromCreate) {
+                    navigate(`${location.pathname}${location.search}${location.hash}`, {
+                        replace: true,
+                        state: null,
+                    });
+                }
                 const occs = (data.occurrences || []).map((occ) => ({
                     id: occ.id,
                     start_at: occ.start_at,
@@ -139,7 +170,7 @@ export default function EventEditPage() {
                 if (status === 404) {
                     setInitialLoadError("イベントが見つかりませんでした。");
                 } else if (status === 403) {
-                setInitialLoadError("このイベントはアーカイブ済みのため編集できません。");
+                    setInitialLoadError("このイベントはアーカイブ済みのため編集できません。");
                 } else {
                     setInitialLoadError("イベント情報の取得に失敗しました。");
                 }
@@ -153,7 +184,7 @@ export default function EventEditPage() {
         const formData = new FormData();
         formData.append("image", file);
         const { data } = await api.post(
-            `/api/events/${eventId}/body-images/`,
+            `/api/events/${eventId}/images/body/`,
             formData,
             { headers: { "Content-Type": "multipart/form-data" } }
         );
@@ -161,10 +192,16 @@ export default function EventEditPage() {
     };
 
     const buildPayload = (finalMarkdown) => {
-        const tagList = tagInput
-            .split(",")
-            .map((name) => name.trim())
-            .filter(Boolean);
+        const tagList = [];
+        const rawParts = (tagInput || "").split(/[,，]/);
+        rawParts.forEach((part) => {
+            const trimmed = (part || "").trim();
+            if (!trimmed) return;
+            const normalized = trimmed.startsWith("#") ? trimmed.slice(1).trim() : trimmed;
+            if (!normalized) return;
+            if (tagList.includes(normalized)) return;
+            tagList.push(normalized);
+        });
         return {
             title,
             body_markdown: finalMarkdown,
@@ -179,7 +216,7 @@ export default function EventEditPage() {
         setSubmitting(true);
         try {
             const payload = buildPayload(bodyMarkdown);
-            await api.patch(`/api/events/${id}/update/`, payload);
+            await api.patch(`/api/events/${id}/`, payload);
             navigate(`/events/${id}`, { replace: true });
         } catch (e) {
             const d = e?.response?.data;
@@ -230,7 +267,7 @@ export default function EventEditPage() {
             fd.append("main_image", file);
 
             const { data } = await api.post(
-                `/api/events/${id}/main-image/`,
+                `/api/events/${id}/images/main/`,
                 fd,
                 {
                     headers: { "Content-Type": "multipart/form-data" },
@@ -324,11 +361,18 @@ export default function EventEditPage() {
                         </p>
                     </div>
 
-                    {/* メイン画像 & 公開設定（改善版） */}
+                    {/* メイン画像 & 公開設定 */}
                     <div>
                         <label className="block text-sm font-medium text-gray-900 mb-2">
                             メイン画像 & 公開設定
                         </label>
+                        {/* 公開不可の警告 */}
+                        {isPastEvent && (
+                            <div className="mb-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                                このイベントは開催日時がすべて過去のため、公開と編集を保存することはできません。<br />
+                                イベント作成から新規で作り直しをお願いします。
+                            </div>
+                        )}
 
                         <div className="grid grid-cols-1 md:grid-cols-3 md:gap-6 p-4 border rounded-2xl bg-white shadow-sm">
 
@@ -367,7 +411,6 @@ export default function EventEditPage() {
                                     <p className="mt-1 text-xs text-red-600">{imageErr}</p>
                                 )}
                             </div>
-
                             {/* --- 公開設定（トグル） --- */}
                             <div className="col-span-2 flex flex-col justify-center">
                                 <p className="text-sm font-medium text-gray-800 m-0">推奨画像</p>
@@ -385,6 +428,7 @@ export default function EventEditPage() {
                                             checked={isPublished}
                                             onChange={(e) => setIsPublished(e.target.checked)}
                                             className="sr-only peer"
+                                            disabled={isPastEvent}
                                         />
                                         <div className="w-12 h-6 bg-gray-300 peer-checked:bg-indigo-600 rounded-full transition-all"></div>
                                         <div className="absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-all peer-checked:translate-x-6"></div>
@@ -489,7 +533,7 @@ export default function EventEditPage() {
                         <div className="flex gap-3">
                             <button
                                 type="submit"
-                                disabled={submitting}
+                                disabled={submitting || isPastEvent}
                                 className="inline-flex items-center justify-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
                             >
                                 {submitting ? "保存中..." : "保存する"}

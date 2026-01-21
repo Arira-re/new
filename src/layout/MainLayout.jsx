@@ -1,15 +1,19 @@
-import { Header, Footer } from "../components/my-ui";
+import { Outlet } from "react-router-dom";
+import { Header, Footer } from "@/components/my-ui";
+import { HeaderSearchProvider } from "@/contexts/headerSearch/HeaderSearchProvider";
 
-export default function Layout({ children }) {
+export default function Layout() {
     return (
-        <div className="flex flex-col min-h-screen">
-            <Header />
-            <main className="flex-1 flex justify-center">
-                <div className="w-full max-w-7xl px-4 py-6">
-                    {children}
-                </div>
-            </main>
-            <Footer />
-        </div>
+        <HeaderSearchProvider>
+            <div className="min-h-dvh flex flex-col">
+                <Header />
+                <main className="flex-1 flex justify-center">
+                    <div className="w-full p-2 sm:p-4">
+                        <Outlet />
+                    </div>
+                </main>
+                <Footer />
+            </div>
+        </HeaderSearchProvider>
     );
 }

@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from "react";
-import api from "../../api/client";
+import api from "@/api/client";
 import {
     Accordion,
     AccordionItem,
     AccordionTrigger,
     AccordionContent,
 } from "@/components/ui/accordion";
-import Seo from "../../components/Seo";
+import Seo from "@/components/Seo";
 
 export default function AdminDashboard() {
     // 企業化/解除（既存）

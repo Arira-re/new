@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import api from "../../api/client";
-import Seo from "../../components/Seo";
+import api from "@/api/client";
+import Seo from "@/components/Seo";
 
 const weekdayOptions = [
     { value: "MO", label: "月" },
@@ -130,11 +130,17 @@ export default function EventCreatePage() {
 
         try {
             const payload = buildPayload();
-            const { data } = await api.post("/api/events/create/", payload);
+            const { data } = await api.post("/api/events/", payload);
 
             // 作成直後は必ず非公開の下書き状態として、
             // 本文・タグ・公開フラグ・本文画像は Edit ページで編集してもらう
-            navigate(`/events/${data.id}/edit`, { replace: true });
+            navigate(`/events/${data.id}/edit`, {
+                replace: true,
+                state: {
+                    fromCreate: true,
+                    createdRecurrenceKind: recurrenceKind,
+                },
+            });
         } catch (e) {
             const d = e?.response?.data;
             if (d && typeof d === "object") {

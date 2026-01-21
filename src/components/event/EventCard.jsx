@@ -1,7 +1,7 @@
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { useState } from "react";
-import api from "../../api/client";
-
+import api from "@/api/client";
+import BookmarkButton from "./BookmarkButton";
 /**
  * EventCard
  * - variant="default": 一般一覧用
@@ -10,7 +10,7 @@ import api from "../../api/client";
  * - variant="profile": プロフィールページ用
  *   - 下: 左上タイトル / 左下編集ボタン / 右下公開トグル
  */
-export default function EventCard({ event, variant = "default", onChanged }) {
+function EventCard({ event, variant = "default", onChanged }) {
     const {
         id,
         title,
@@ -19,6 +19,8 @@ export default function EventCard({ event, variant = "default", onChanged }) {
         created_at,
         is_published,
         is_archived,
+        next_occurrence,
+        is_bookmarked,
     } = event;
 
     const authorName = author?.username ?? "unknown";
@@ -31,8 +33,10 @@ export default function EventCard({ event, variant = "default", onChanged }) {
         ? new Date(created_at).toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo" })
         : "";
 
+    const isPastEvent = !next_occurrence;
+
     const handleTogglePublish = async () => {
-        if (publishing || is_archived) return;
+        if (publishing || is_archived || isPastEvent) return;
         const next = !localPublished;
 
         // 初回公開確認ダイアログ（public_at をまだ受け取っていないので、暫定で「非公開→公開になるとき」に常に確認する仕様）
@@ -114,28 +118,18 @@ export default function EventCard({ event, variant = "default", onChanged }) {
                 </Link>
 
                 <label className="flex items-center gap-2 cursor-pointer">
-                    <div className="relative">
-                        <input
-                            type="checkbox"
-                            checked={localPublished}
-                            onChange={handleTogglePublish}
-                            className="sr-only peer"
-                            disabled={publishing || is_archived}
-                        />
+                    <input
+                        type="checkbox"
+                        checked={localPublished}
+                        onChange={handleTogglePublish}
+                        className="sr-only peer"
+                        disabled={publishing || is_archived || isPastEvent}
+                    />
+                    <div className="w-11 h-6 bg-gray-300 rounded-full transition-colors peer-checked:bg-indigo-600 relative">
                         <div
                             className={
-                                "w-11 h-6 rounded-full transition-all " +
-                                (is_archived
-                                    ? "bg-gray-300 opacity-60"
-                                    : "bg-gray-300 peer-checked:bg-indigo-600")
-                            }
-                        ></div>
-                        <div
-                            className={
-                                "absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-all " +
-                                (is_archived
-                                    ? ""
-                                    : "peer-checked:translate-x-5")
+                                "absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform " +
+                                (localPublished ? "translate-x-5" : "")
                             }
                         ></div>
                     </div>
@@ -146,7 +140,7 @@ export default function EventCard({ event, variant = "default", onChanged }) {
 
     return (
         <article className="flex flex-col overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
-            <Link to={`/events/${id}`} className="block aspect-4/3 bg-gray-100 overflow-hidden">
+            <Link to={`/events/${id}`} className="relative block aspect-4/3 bg-gray-100 overflow-hidden">
                 {main_image ? (
                     <img
                         src={main_image}
@@ -158,6 +152,17 @@ export default function EventCard({ event, variant = "default", onChanged }) {
                         No Image
                     </div>
                 )}
+
+                {/* 画像右下：ブックマークボタン */}
+                {variant === "default" && (
+                    <div className="absolute right-2 bottom-2">
+                        <BookmarkButton
+                            eventId={id}
+                            initialBookmarked={!!is_bookmarked}
+                            variant="card"
+                        />
+                    </div>
+                )}
             </Link>
 
             <div className="flex flex-1 flex-col px-3 py-2">
@@ -166,3 +171,4 @@ export default function EventCard({ event, variant = "default", onChanged }) {
         </article>
     );
 }
+export default React.memo(EventCard);
