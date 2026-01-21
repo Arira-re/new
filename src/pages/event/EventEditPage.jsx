@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
 import {
     MDXEditor,
     headingsPlugin,
@@ -25,8 +25,8 @@ import {
 } from "@mdxeditor/editor";
 import { linkDialogPlugin, diffSourcePlugin } from "@mdxeditor/editor";
 import "@mdxeditor/editor/style.css";
-import api from "../../api/client";
-import Seo from "../../components/Seo";
+import api from "@/api/client";
+import Seo from "@/components/Seo";
 
 function BlockTypeSelectJapanese() {
     // 簡易翻訳マップ(これほかにも流用できそう)
@@ -93,6 +93,8 @@ function BlockTypeSelectJapanese() {
 export default function EventEditPage() {
     const { id } = useParams();
     const navigate = useNavigate();
+    const location = useLocation();
+    const initialNavStateRef = useRef(location?.state);
 
     const [loading, setLoading] = useState(true);
     const [initialLoadError, setInitialLoadError] = useState(null);
@@ -135,8 +137,27 @@ export default function EventEditPage() {
                 setIsPublished(!!data.is_published);
                 setRecurrenceKind(data.recurrence_kind || "");
                 setMainImage(data.main_image || null);
-                const names = (data.tags || []).map((t) => t.name);
+                const names = (data.tags || []).map((t) => t.name).filter(Boolean);
+                const navState = initialNavStateRef.current;
+                const isFromCreate = !!navState?.fromCreate;
+                const createdRecurrenceKind = navState?.createdRecurrenceKind;
+                if (
+                    isFromCreate &&
+                    createdRecurrenceKind === "simple_weekly" &&
+                    (data.recurrence_kind || "") === "simple_weekly" &&
+                    !names.includes("定期開催")
+                ) {
+                    names.push("定期開催");
+                }
                 setTagInput(names.join(", "));
+
+                // Create→Edit の state は初回表示で消費してクリアする（戻る操作などで再付与されないように）
+                if (isFromCreate) {
+                    navigate(`${location.pathname}${location.search}${location.hash}`, {
+                        replace: true,
+                        state: null,
+                    });
+                }
                 const occs = (data.occurrences || []).map((occ) => ({
                     id: occ.id,
                     start_at: occ.start_at,
@@ -163,7 +184,7 @@ export default function EventEditPage() {
         const formData = new FormData();
         formData.append("image", file);
         const { data } = await api.post(
-            `/api/events/${eventId}/body-images/`,
+            `/api/events/${eventId}/images/body/`,
             formData,
             { headers: { "Content-Type": "multipart/form-data" } }
         );
@@ -171,10 +192,16 @@ export default function EventEditPage() {
     };
 
     const buildPayload = (finalMarkdown) => {
-        const tagList = tagInput
-            .split(",")
-            .map((name) => name.trim())
-            .filter(Boolean);
+        const tagList = [];
+        const rawParts = (tagInput || "").split(/[,，]/);
+        rawParts.forEach((part) => {
+            const trimmed = (part || "").trim();
+            if (!trimmed) return;
+            const normalized = trimmed.startsWith("#") ? trimmed.slice(1).trim() : trimmed;
+            if (!normalized) return;
+            if (tagList.includes(normalized)) return;
+            tagList.push(normalized);
+        });
         return {
             title,
             body_markdown: finalMarkdown,
@@ -189,7 +216,7 @@ export default function EventEditPage() {
         setSubmitting(true);
         try {
             const payload = buildPayload(bodyMarkdown);
-            await api.patch(`/api/events/${id}/update/`, payload);
+            await api.patch(`/api/events/${id}/`, payload);
             navigate(`/events/${id}`, { replace: true });
         } catch (e) {
             const d = e?.response?.data;
@@ -240,7 +267,7 @@ export default function EventEditPage() {
             fd.append("main_image", file);
 
             const { data } = await api.post(
-                `/api/events/${id}/main-image/`,
+                `/api/events/${id}/images/main/`,
                 fd,
                 {
                     headers: { "Content-Type": "multipart/form-data" },

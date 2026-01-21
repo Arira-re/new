@@ -1,6 +1,6 @@
 import { useState } from "react";
 import api from "@/api/client";
-import { useAuth } from "@/contexts/useAuth";
+import { useAuth } from "@/contexts/auth/useAuth";
 
 function BookmarkIcon({ filled }) {
     // シンプルなブックマークアイコン（SVG）
@@ -65,7 +65,7 @@ export default function BookmarkButton({
         setBusy(true);
         try {
             if (!bookmarked) {
-                await api.post("/api/events/bookmarks/create/", { event_id: eventId });
+                await api.post("/api/events/bookmarks/", { event_id: eventId });
                 setBookmarked(true);
                 onChanged?.(true);
             } else {

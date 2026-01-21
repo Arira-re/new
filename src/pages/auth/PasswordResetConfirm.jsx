@@ -1,8 +1,8 @@
 // パスワードリセット確定画面
 // - URL クエリ（uid/token）と新しいパスワードを /api/auth/password-reset-confirm/ へ送信
 import React, { useEffect, useState } from "react";
-import api from "../../api/client";
-import Seo from "../../components/Seo";
+import api from "@/api/client";
+import Seo from "@/components/Seo";
 
 export default function PasswordResetConfirm() {
     const [uid, setUid] = useState("");

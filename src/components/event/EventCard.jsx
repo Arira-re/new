@@ -1,6 +1,6 @@
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { useState } from "react";
-import api from "../../api/client";
+import api from "@/api/client";
 import BookmarkButton from "./BookmarkButton";
 /**
  * EventCard
@@ -10,7 +10,7 @@ import BookmarkButton from "./BookmarkButton";
  * - variant="profile": プロフィールページ用
  *   - 下: 左上タイトル / 左下編集ボタン / 右下公開トグル
  */
-export default function EventCard({ event, variant = "default", onChanged }) {
+function EventCard({ event, variant = "default", onChanged }) {
     const {
         id,
         title,
@@ -171,3 +171,4 @@ export default function EventCard({ event, variant = "default", onChanged }) {
         </article>
     );
 }
+export default React.memo(EventCard);

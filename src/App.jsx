@@ -1,7 +1,7 @@
 import { HelmetProvider } from "react-helmet-async";
 import { BrowserRouter as Router } from "react-router-dom";
-import { AuthProvider } from "./contexts/AuthProvider";
-import MainRoutes from "./routes/MainRoutes";
+import { AuthProvider } from "@/contexts/auth/AuthProvider";
+import MainRoutes from "@/routes/MainRoutes";
 
 function App() {
   return (

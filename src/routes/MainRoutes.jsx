@@ -1,35 +1,35 @@
 import { Routes, Route } from "react-router-dom";
-import Layout from "../layout/MainLayout";
+import Layout from "@/layout/MainLayout";
 // 画面ルーティング定義：管理者専用ページも追加
-import Home from "../pages/main/Home";
-import About from "../pages/main/About";
-import Contact from "../pages/main/Contact";
-import Test from "../pages/main/Test";
+import Home from "@/pages/main/Home";
+import About from "@/pages/main/About";
+import Contact from "@/pages/main/Contact";
+import Test from "@/pages/main/Test";
 // 認証関連
-import SignIn from "../pages/auth/Sign-in";
-import SignUp from "../pages/auth/Sign-up";
-import PasswordResetRequest from "../pages/auth/PasswordResetRequest";
-import PasswordResetConfirm from "../pages/auth/PasswordResetConfirm";
-import SignUpRe from "../pages/auth/Sign-up-re";
-import UserProfilePage from "../pages/user/UserProfilePage";
+import SignIn from "@/pages/auth/Sign-in";
+import SignUp from "@/pages/auth/Sign-up";
+import PasswordResetRequest from "@/pages/auth/PasswordResetRequest";
+import PasswordResetConfirm from "@/pages/auth/PasswordResetConfirm";
+import SignUpRe from "@/pages/auth/Sign-up-re";
+import UserProfilePage from "@/pages/user/UserProfilePage";
 
 // 管理者用
-import AdminLogin from "../pages/admin/AdminLogin";
-import AdminDashboard from "../pages/admin/AdminDashboard";
+import AdminLogin from "@/pages/admin/AdminLogin";
+import AdminDashboard from "@/pages/admin/AdminDashboard";
 import AdminRoute from "./AdminRoutes";
 
 // イベント作成 / 詳細
 import EventCreatorRoute from "./EventCreatorRoutes";
 import RequireEventEditRole from "./RequireEventEditRole";
-import EventCreatePage from "../pages/event/EventCreatePage";
-import EventEditPage from "../pages/event/EventEditPage";
-import EventDetailPage from "../pages/event/EventDetailPage";
+import EventCreatePage from "@/pages/event/EventCreatePage";
+import EventEditPage from "@/pages/event/EventEditPage";
+import EventDetailPage from "@/pages/event/EventDetailPage";
 import EventListPage from "@/pages/event/EventListPage";
 // ブックマーク
-import BookmarkPage from "../pages/event/BookmarkPage";
+import BookmarkPage from "@/pages/event/BookmarkPage";
 
 // HTTP ステータスページ
-import NotFoundPage from "../pages/status/NotFoundPage";
+import NotFoundPage from "@/pages/status/NotFoundPage";
 
 function MainRoutes() {
     return (

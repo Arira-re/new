@@ -1,6 +1,6 @@
 import { Navigate, Outlet } from "react-router-dom";
-import StatusPage from "../pages/status/StatusPage";
-import { useAuth } from "../contexts/useAuth";
+import StatusPage from "@/pages/status/StatusPage";
+import { useAuth } from "@/contexts/auth/useAuth";
 
 export default function RequireRole({
     allow,            // (auth) => boolean

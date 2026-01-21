@@ -1,4 +1,4 @@
-import ReactMDL from "../../components/MarkdownLoader";
+import ReactMDL from "@/components/MarkdownLoader";
 import {
     Accordion,
     AccordionItem,
