@@ -3,8 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import api from "@/api/client";
 import Seo from "@/components/Seo";
 import EventCard from "@/components/event/EventCard";
-import useEventSearch from "@/hooks/event/useEventSearch";
-import useHeaderSearch from "@/hooks/useHeaderSearch";
+import useEventSearch from "@/hooks/seatch/useEventSearch";
+import useHeaderSearch from "@/hooks/seatch/useHeaderSearch";
 
 const PAGE_SIZE = 18;
 
