@@ -24,6 +24,7 @@ import EventCreatePage from "@/pages/event/EventCreatePage";
 import EventEditPage from "@/pages/event/EventEditPage";
 import EventDetailPage from "@/pages/event/EventDetailPage";
 import EventListPage from "@/pages/event/EventListPage";
+import EventMapPage from "@/pages/event/EventMapPage";
 // ブックマーク
 import BookmarkPage from "@/pages/event/BookmarkPage";
 
@@ -38,6 +39,7 @@ function MainRoutes() {
                 <Route path="/" element={<Home />} />
                 <Route path="/about" element={<About />} />
                 <Route path="/contact" element={<Contact />} />
+                <Route path="/map" element={<EventMapPage />} />
 
                 {/* プロフィール */}
                 <Route path="/users/:id" element={<UserProfilePage />} />
