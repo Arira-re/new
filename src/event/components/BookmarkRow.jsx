@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import BookmarkButton from "@/components/event/BookmarkButton";
+import BookmarkButton from "@/event/components/BookmarkButton";
 
 function StatusBox({ status }) {
     const text =

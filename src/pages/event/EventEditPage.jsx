@@ -26,7 +26,9 @@ import {
 import { linkDialogPlugin, diffSourcePlugin } from "@mdxeditor/editor";
 import "@mdxeditor/editor/style.css";
 import api from "@/api/client";
-import Seo from "@/components/Seo";
+import Seo from "@/ui/Seo";
+import EventVenueMapAccordion from "@/event/components/EventVenueMapAccordion";
+import { useVenueMapFeature } from "@/event/hooks/useVenueMapFeature";
 
 function BlockTypeSelectJapanese() {
     // 簡易翻訳マップ(これほかにも流用できそう)
@@ -104,6 +106,13 @@ export default function EventEditPage() {
     const [tagInput, setTagInput] = useState("");
     const [isPublished, setIsPublished] = useState(false);
 
+    const [submitting, setSubmitting] = useState(false);
+    const [err, setErr] = useState(null);
+
+    const venueMap = useVenueMapFeature({
+        eventId: id,
+    });
+
     const [recurrenceKind, setRecurrenceKind] = useState("");
     const [occurrencesSummary, setOccurrencesSummary] = useState([]);
     // 過去イベント判定
@@ -116,8 +125,6 @@ export default function EventEditPage() {
     const isPastEvent = occurrencesSummary.length > 0 && !hasFutureOccurrence;
 
 
-    const [submitting, setSubmitting] = useState(false);
-    const [err, setErr] = useState(null);
     // メイン画像関連
     const [mainImage, setMainImage] = useState(null); // プレビュー用 URL
     const [imageUploading, setImageUploading] = useState(false);
@@ -137,6 +144,7 @@ export default function EventEditPage() {
                 setIsPublished(!!data.is_published);
                 setRecurrenceKind(data.recurrence_kind || "");
                 setMainImage(data.main_image || null);
+                venueMap.hydrateFromApi(data);
                 const names = (data.tags || []).map((t) => t.name).filter(Boolean);
                 const navState = initialNavStateRef.current;
                 const isFromCreate = !!navState?.fromCreate;
@@ -207,6 +215,7 @@ export default function EventEditPage() {
             body_markdown: finalMarkdown,
             is_published: isPublished,
             tags_input: tagList,
+            ...venueMap.payloadFields,
         };
     };
 
@@ -359,6 +368,32 @@ export default function EventEditPage() {
                         <p className="mt-1 text-xs text-gray-500">
                             カンマ区切りで複数タグを入力できます。
                         </p>
+                    </div>
+
+                    {/* マップ機能（任意） */}
+                    <div>
+                        <EventVenueMapAccordion
+                            mapAccordionValue={venueMap.mapAccordionValue}
+                            setMapAccordionValue={venueMap.setMapAccordionValue}
+                            mapEnabled={venueMap.mapEnabled}
+                            onToggleMapEnabled={venueMap.handleToggleMapEnabled}
+                            venuePostalCode={venueMap.venuePostalCode}
+                            onChangePostalCode={venueMap.handlePostalCodeChange}
+                            venueAddress={venueMap.venueAddress}
+                            onGeocode={venueMap.geocode}
+                            geocodeSubmitting={venueMap.geocodeSubmitting}
+                            geocodeError={venueMap.geocodeError}
+                            latitude={venueMap.latitude}
+                            onChangeLatitude={venueMap.setLatitude}
+                            longitude={venueMap.longitude}
+                            onChangeLongitude={venueMap.setLongitude}
+                            onChangeLatLng={(lat, lng) => {
+                                venueMap.setLatitude(String(lat));
+                                venueMap.setLongitude(String(lng));
+                            }}
+                            venueDescription={venueMap.venueDescription}
+                            onChangeVenueDescription={venueMap.setVenueDescription}
+                        />
                     </div>
 
                     {/* メイン画像 & 公開設定 */}

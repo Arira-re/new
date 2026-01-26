@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Menu, X } from "lucide-react";
-import EventSearchBar from "@/components/event/EventSearchBar";
+import EventSearchBar from "@/event/components/EventSearchBar";
 
 export default function HeaderPc({
     user,
