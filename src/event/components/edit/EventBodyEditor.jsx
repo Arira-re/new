@@ -24,7 +24,7 @@ import {
 import { linkDialogPlugin, diffSourcePlugin } from "@mdxeditor/editor";
 import "@mdxeditor/editor/style.css";
 import BlockTypeSelectJapanese from "@/event/components/edit/BlockTypeSelectJapanese";
-import { uploadEventBodyImage } from "@/event/hooks/eventEditImages";
+import { uploadEventBodyImage } from "@/event/utils/eventEditImages";
 
 export default function EventBodyEditor({ editorRef, markdown, onChange, eventId }) {
     return (

@@ -3,12 +3,12 @@ import { useNavigate, useParams, useLocation } from "react-router-dom";
 import Seo from "@/ui/Seo";
 import EventVenueMapAccordion from "@/event/components/map/EventVenueMapAccordion";
 import { useVenueMapFeature } from "@/event/hooks/useVenueMapFeature";
-import { useEventEditInitialLoad } from "@/event/hooks/useEventEditInitialLoad";
-import { useEventEditSubmit } from "@/event/hooks/useEventEditSubmit";
+import { useEventEditInitialLoad } from "@/event/hooks/edit/useEventEditInitialLoad";
+import { useEventEditSubmit } from "@/event/hooks/edit/useEventEditSubmit";
 import { useEventMainImageUpload } from "@/event/hooks/useEventMainImageUpload";
 import EventOccurrencesSummaryBox from "@/event/components/edit/EventOccurrencesSummaryBox";
 import MainImageAndPublishSection from "@/event/components/edit/MainImageAndPublishSection";
-import { buildEventUpdatePayload } from "@/event/hooks/eventEditPayload";
+import { buildEventUpdatePayload } from "@/event/utils/eventEditPayload";
 
 const EventBodyEditor = lazy(() => import("@/event/components/edit/EventBodyEditor"));
 

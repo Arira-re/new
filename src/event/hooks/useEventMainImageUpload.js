@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { uploadEventMainImage } from "@/event/hooks/eventEditImages";
+import { uploadEventMainImage } from "@/event/utils/eventEditImages";
 
 export function useEventMainImageUpload({ id, setMainImage }) {
     const [imageUploading, setImageUploading] = useState(false);
