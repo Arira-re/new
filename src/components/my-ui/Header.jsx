@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/auth/useAuth";
 import { useHeaderSearchContext } from "@/contexts/headerSearch/HeaderSearchContext";
-import MobileSearchOverlay from "@/components/event/MobileSearchOverlay";
+import MobileSearchOverlay from "@/event/components/MobileSearchOverlay";
 
 import HeaderPc from "./HeaderPc";
 import HeaderMobile from "./HeaderMobile";

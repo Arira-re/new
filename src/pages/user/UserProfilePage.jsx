@@ -3,7 +3,7 @@ import { useParams, Link, useNavigate } from "react-router-dom";
 import api from "@/api/client";
 import { useAuth } from "@/contexts/auth/useAuth";
 import Seo from "@/components/Seo";
-import EventCard from "@/components/event/EventCard";
+import EventCard from "@/event/components/EventCard";
 import {
     Accordion,
     AccordionItem,

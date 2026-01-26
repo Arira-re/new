@@ -27,8 +27,8 @@ import { linkDialogPlugin, diffSourcePlugin } from "@mdxeditor/editor";
 import "@mdxeditor/editor/style.css";
 import api from "@/api/client";
 import Seo from "@/components/Seo";
-import EventVenueMapAccordion from "@/components/event/EventVenueMapAccordion";
-import { useVenueMapFeature } from "@/hooks/event/useVenueMapFeature";
+import EventVenueMapAccordion from "@/event/components/EventVenueMapAccordion";
+import { useVenueMapFeature } from "@/event/hooks/useVenueMapFeature";
 
 function BlockTypeSelectJapanese() {
     // 簡易翻訳マップ(これほかにも流用できそう)

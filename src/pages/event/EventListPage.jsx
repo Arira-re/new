@@ -2,9 +2,9 @@ import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "@/api/client";
 import Seo from "@/components/Seo";
-import EventCard from "@/components/event/EventCard";
-import useEventSearch from "@/hooks/seatch/useEventSearch";
-import useHeaderSearch from "@/hooks/seatch/useHeaderSearch";
+import EventCard from "@/event/components/EventCard";
+import useEventSearch from "@/event/hooks/useEventSearch";
+import useHeaderSearch from "@/event/hooks/useHeaderSearch";
 
 const PAGE_SIZE = 18;
 
