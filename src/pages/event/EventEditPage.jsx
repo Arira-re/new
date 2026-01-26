@@ -1,9 +1,10 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useState, useRef } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import api from "@/api/client";
 import Seo from "@/ui/Seo";
 import EventVenueMapAccordion from "@/event/components/map/EventVenueMapAccordion";
 import { useVenueMapFeature } from "@/event/hooks/useVenueMapFeature";
+import { useEventEditInitialLoad } from "@/event/hooks/useEventEditInitialLoad";
 import EventOccurrencesSummaryBox from "@/event/components/edit/EventOccurrencesSummaryBox";
 import MainImageAndPublishSection from "@/event/components/edit/MainImageAndPublishSection";
 import EventBodyEditor from "@/event/components/edit/EventBodyEditor";
@@ -51,61 +52,22 @@ export default function EventEditPage() {
 
     const editorRef = useRef(null);
 
-    useEffect(() => {
-        (async () => {
-            setLoading(true);
-            setInitialLoadError(null);
-            try {
-                const { data } = await api.get(`/api/events/${id}/edit/`);
-                setTitle(data.title || "");
-                setBodyMarkdown(data.body_markdown || "");
-                setIsPublished(!!data.is_published);
-                setRecurrenceKind(data.recurrence_kind || "");
-                setMainImage(data.main_image || null);
-                venueMap.hydrateFromApi(data);
-                const names = (data.tags || []).map((t) => t.name).filter(Boolean);
-                const navState = initialNavStateRef.current;
-                const isFromCreate = !!navState?.fromCreate;
-                const createdRecurrenceKind = navState?.createdRecurrenceKind;
-                if (
-                    isFromCreate &&
-                    createdRecurrenceKind === "simple_weekly" &&
-                    (data.recurrence_kind || "") === "simple_weekly" &&
-                    !names.includes("定期開催")
-                ) {
-                    names.push("定期開催");
-                }
-                setTagInput(names.join(", "));
-
-                // Create→Edit の state は初回表示で消費してクリアする（戻る操作などで再付与されないように）
-                if (isFromCreate) {
-                    navigate(`${location.pathname}${location.search}${location.hash}`, {
-                        replace: true,
-                        state: null,
-                    });
-                }
-                const occs = (data.occurrences || []).map((occ) => ({
-                    id: occ.id,
-                    start_at: occ.start_at,
-                    end_at: occ.end_at,
-                    is_canceled: occ.is_canceled,
-                }));
-                setOccurrencesSummary(occs);
-            } catch (e) {
-                const status = e?.response?.status;
-                if (status === 404) {
-                    setInitialLoadError("イベントが見つかりませんでした。");
-                } else if (status === 403) {
-                    setInitialLoadError("このイベントはアーカイブ済みのため編集できません。");
-                } else {
-                    setInitialLoadError("イベント情報の取得に失敗しました。");
-                }
-            } finally {
-                setLoading(false);
-            }
-        })();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [id]);
+    useEventEditInitialLoad({
+        id,
+        navigate,
+        location,
+        initialNavStateRef,
+        venueMap,
+        setLoading,
+        setInitialLoadError,
+        setTitle,
+        setBodyMarkdown,
+        setIsPublished,
+        setRecurrenceKind,
+        setMainImage,
+        setTagInput,
+        setOccurrencesSummary,
+    });
 
     const buildPayload = (finalMarkdown) =>
         buildEventUpdatePayload({
@@ -169,9 +131,6 @@ export default function EventEditPage() {
 
         setImageUploading(true);
         try {
-            const fd = new FormData();
-            fd.append("main_image", file);
-
             const imageUrl = await uploadEventMainImage(id, file);
             setMainImage(imageUrl);
         } catch (e) {
