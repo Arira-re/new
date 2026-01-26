@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, lazy, Suspense } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import Seo from "@/ui/Seo";
 import EventVenueMapAccordion from "@/event/components/map/EventVenueMapAccordion";
@@ -8,8 +8,9 @@ import { useEventEditSubmit } from "@/event/hooks/useEventEditSubmit";
 import { useEventMainImageUpload } from "@/event/hooks/useEventMainImageUpload";
 import EventOccurrencesSummaryBox from "@/event/components/edit/EventOccurrencesSummaryBox";
 import MainImageAndPublishSection from "@/event/components/edit/MainImageAndPublishSection";
-import EventBodyEditor from "@/event/components/edit/EventBodyEditor";
 import { buildEventUpdatePayload } from "@/event/hooks/eventEditPayload";
+
+const EventBodyEditor = lazy(() => import("@/event/components/edit/EventBodyEditor"));
 
 export default function EventEditPage() {
     const { id } = useParams();
@@ -177,12 +178,20 @@ export default function EventEditPage() {
                         onChangeIsPublished={setIsPublished}
                     />
 
-                    <EventBodyEditor
-                        editorRef={editorRef}
-                        markdown={bodyMarkdown}
-                        onChange={setBodyMarkdown}
-                        eventId={id}
-                    />
+                    <Suspense
+                        fallback={
+                            <div className="rounded-md border border-gray-200 bg-white p-3 text-sm text-gray-600">
+                                loading editor...
+                            </div>
+                        }
+                    >
+                        <EventBodyEditor
+                            editorRef={editorRef}
+                            markdown={bodyMarkdown}
+                            onChange={setBodyMarkdown}
+                            eventId={id}
+                        />
+                    </Suspense>
 
                     {/* エラー表示 */}
                     {err && (
