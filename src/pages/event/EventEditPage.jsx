@@ -1,14 +1,14 @@
 import React, { useState, useRef } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
-import api from "@/api/client";
 import Seo from "@/ui/Seo";
 import EventVenueMapAccordion from "@/event/components/map/EventVenueMapAccordion";
 import { useVenueMapFeature } from "@/event/hooks/useVenueMapFeature";
 import { useEventEditInitialLoad } from "@/event/hooks/useEventEditInitialLoad";
+import { useEventEditSubmit } from "@/event/hooks/useEventEditSubmit";
+import { useEventMainImageUpload } from "@/event/hooks/useEventMainImageUpload";
 import EventOccurrencesSummaryBox from "@/event/components/edit/EventOccurrencesSummaryBox";
 import MainImageAndPublishSection from "@/event/components/edit/MainImageAndPublishSection";
 import EventBodyEditor from "@/event/components/edit/EventBodyEditor";
-import { uploadEventMainImage } from "@/event/hooks/eventEditImages";
 import { buildEventUpdatePayload } from "@/event/hooks/eventEditPayload";
 
 export default function EventEditPage() {
@@ -24,9 +24,6 @@ export default function EventEditPage() {
     const [bodyMarkdown, setBodyMarkdown] = useState("");
     const [tagInput, setTagInput] = useState("");
     const [isPublished, setIsPublished] = useState(false);
-
-    const [submitting, setSubmitting] = useState(false);
-    const [err, setErr] = useState(null);
 
     const venueMap = useVenueMapFeature({
         eventId: id,
@@ -46,9 +43,13 @@ export default function EventEditPage() {
 
     // メイン画像関連
     const [mainImage, setMainImage] = useState(null); // プレビュー用 URL
-    const [imageUploading, setImageUploading] = useState(false);
-    const [imageErr, setImageErr] = useState(null);
-    const fileInputRef = useRef(null);
+    const {
+        fileInputRef,
+        imageUploading,
+        imageErr,
+        triggerFileSelect,
+        handleSelectFile,
+    } = useEventMainImageUpload({ id, setMainImage });
 
     const editorRef = useRef(null);
 
@@ -78,72 +79,12 @@ export default function EventEditPage() {
             venueMapPayloadFields: venueMap.payloadFields,
         });
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        setErr(null);
-        setSubmitting(true);
-        try {
-            const payload = buildPayload(bodyMarkdown);
-            await api.patch(`/api/events/${id}/`, payload);
-            navigate(`/events/${id}`, { replace: true });
-        } catch (e) {
-            const d = e?.response?.data;
-            if (d && typeof d === "object") {
-                const lines = [];
-                Object.entries(d).forEach(([field, msgs]) => {
-                    const joined = Array.isArray(msgs) ? msgs.join(" / ") : String(msgs);
-                    lines.push(`${field}: ${joined}`);
-                });
-                setErr(lines.join("\n"));
-            } else {
-                const msg = e?.response?.data?.detail || "イベントの更新に失敗しました";
-                setErr(Array.isArray(msg) ? msg.join(" / ") : msg);
-            }
-        } finally {
-            setSubmitting(false);
-        }
-    };
-    // ===== メイン画像アップロード =====
-
-    const triggerFileSelect = () => {
-        if (fileInputRef.current) {
-            fileInputRef.current.value = "";
-            fileInputRef.current.click();
-        }
-    };
-
-    const handleSelectFile = async (e) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-
-        setImageErr(null);
-
-        // 簡易バリデーション（バックエンド validators と合わせる）
-        const maxBytes = 15 * 1024 * 1024;
-        if (file.size > maxBytes) {
-            setImageErr("ファイルサイズが大きすぎます（最大 15MB）。");
-            return;
-        }
-        if (!/\.(jpe?g|png)$/i.test(file.name)) {
-            setImageErr("拡張子が不正です（jpg / jpeg / png）。");
-            return;
-        }
-
-        setImageUploading(true);
-        try {
-            const imageUrl = await uploadEventMainImage(id, file);
-            setMainImage(imageUrl);
-        } catch (e) {
-            const detail = e?.response?.data?.detail;
-            if (Array.isArray(detail)) {
-                setImageErr(detail.join(" / "));
-            } else {
-                setImageErr(detail || "画像アップロードに失敗しました");
-            }
-        } finally {
-            setImageUploading(false);
-        }
-    };
+    const { submitting, err, handleSubmit } = useEventEditSubmit({
+        id,
+        navigate,
+        buildPayload,
+        bodyMarkdown,
+    });
 
     if (loading) return <p className="text-sm text-gray-600">読み込み中...</p>;
     if (initialLoadError) return <p className="text-red-600">{initialLoadError}</p>;
