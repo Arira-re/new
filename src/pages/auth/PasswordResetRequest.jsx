@@ -3,7 +3,7 @@
 // - 開発では Django のコンソールにリセット URL が出力される
 import React, { useState } from "react";
 import api from "@/api/client";
-import Seo from "@/components/Seo";
+import Seo from "@/ui/Seo";
 
 export default function PasswordResetRequest() {
     const [email, setEmail] = useState("");

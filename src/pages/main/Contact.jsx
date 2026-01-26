@@ -1,4 +1,4 @@
-import Seo from "@/components/Seo.jsx";
+import Seo from "@/ui/Seo.jsx";
 export default function Contact() {
     return (
         <>

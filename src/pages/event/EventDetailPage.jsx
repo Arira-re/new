@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import api from "@/api/client";
-import Seo from "@/components/Seo";
+import Seo from "@/ui/Seo";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize from "rehype-sanitize";
 import { useAuth } from "@/contexts/auth/useAuth";

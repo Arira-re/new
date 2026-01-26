@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import api from "@/api/client";
-import Seo from "@/components/Seo";
+import Seo from "@/ui/Seo";
 import BookmarkRow from "@/event/components/BookmarkRow";
 
 export default function BookmarkPage() {

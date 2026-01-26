@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import Seo from "@/components/Seo.jsx";
+import Seo from "@/ui/Seo.jsx";
 export default function SignUpRe() {
     return (
         <div className="min-h-[60vh] flex items-center justify-center px-6">

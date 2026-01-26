@@ -26,7 +26,7 @@ import {
 import { linkDialogPlugin, diffSourcePlugin } from "@mdxeditor/editor";
 import "@mdxeditor/editor/style.css";
 import api from "@/api/client";
-import Seo from "@/components/Seo";
+import Seo from "@/ui/Seo";
 import EventVenueMapAccordion from "@/event/components/EventVenueMapAccordion";
 import { useVenueMapFeature } from "@/event/hooks/useVenueMapFeature";
 
