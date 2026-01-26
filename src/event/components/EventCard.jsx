@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import api from "@/api/client";
-import BookmarkButton from "./BookmarkButton";
+import BookmarkButton from "./bookmark/BookmarkButton";
 /**
  * EventCard
  * - variant="default": 一般一覧用

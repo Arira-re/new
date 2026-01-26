@@ -5,7 +5,7 @@ import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
 import markerIcon from "leaflet/dist/images/marker-icon.png";
 import markerShadow from "leaflet/dist/images/marker-shadow.png";
 import useEventMapPage from "@/event/hooks/useEventMapPage";
-import EventMapOverlay from "@/event/components/EventMapOverlay";
+import EventMapOverlay from "@/event/components/map/EventMapOverlay";
 
 // Leaflet のデフォルトアイコンは Vite 環境で壊れやすいので明示指定
 delete L.Icon.Default.prototype._getIconUrl;

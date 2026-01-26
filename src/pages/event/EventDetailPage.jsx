@@ -8,8 +8,8 @@ import rehypeRaw from "rehype-raw";
 import rehypeSanitize from "rehype-sanitize";
 import { useAuth } from "@/contexts/auth/useAuth";
 import EventCommentsPanel from "@/event/components/EventCommentsPanel";
-import { isCommentOpenByOccurrences } from "@/utils/comments";
-import BookmarkButton from "@/event/components/BookmarkButton";
+import { isCommentOpenByOccurrences } from "@/event/utils/comments";
+import BookmarkButton from "@/event/components/bookmark/BookmarkButton";
 
 export default function EventDetailPage() {
     const { id } = useParams();
