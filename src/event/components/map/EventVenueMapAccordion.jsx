@@ -1,6 +1,6 @@
 import React from "react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/ui/accordion";
-import VenueMapPreview from "@/event/components/VenueMapPreview";
+import VenueMapPreview from "@/event/components/map/VenueMapPreview";
 
 /**
  * Editページの「マップ機能（任意）」UI。
