@@ -3,13 +3,13 @@ import { Link, useParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import api from "@/api/client";
-import Seo from "@/components/Seo";
+import Seo from "@/ui/Seo";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize from "rehype-sanitize";
 import { useAuth } from "@/contexts/auth/useAuth";
-import EventCommentsPanel from "@/components/event/EventCommentsPanel";
-import { isCommentOpenByOccurrences } from "@/utils/comments";
-import BookmarkButton from "@/components/event/BookmarkButton";
+import EventCommentsPanel from "@/event/components/EventCommentsPanel";
+import { isCommentOpenByOccurrences } from "@/event/utils/comments";
+import BookmarkButton from "@/event/components/bookmark/BookmarkButton";
 
 export default function EventDetailPage() {
     const { id } = useParams();

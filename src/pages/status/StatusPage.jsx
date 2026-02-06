@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import Seo from "@/components/Seo.jsx";
+import Seo from "@/ui/Seo.jsx";
 
 export default function StatusPage({
     statusCode,

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import api from "@/api/client";
-import Seo from "@/components/Seo";
-import BookmarkRow from "@/components/event/BookmarkRow";
+import Seo from "@/ui/Seo";
+import BookmarkRow from "@/event/components/bookmark/BookmarkRow";
 
 export default function BookmarkPage() {
     const [items, setItems] = useState([]);

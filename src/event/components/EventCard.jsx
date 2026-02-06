@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import api from "@/api/client";
-import BookmarkButton from "./BookmarkButton";
+import BookmarkButton from "./bookmark/BookmarkButton";
 /**
  * EventCard
  * - variant="default": 一般一覧用
@@ -78,6 +78,8 @@ function EventCard({ event, variant = "default", onChanged }) {
                         src={profileImage}
                         alt={authorName}
                         className="h-5 w-5 rounded-full object-cover border border-gray-200"
+                        loading="lazy"
+                        decoding="async"
                     />
                     <span>{authorName}</span>
                 </div>
@@ -146,6 +148,8 @@ function EventCard({ event, variant = "default", onChanged }) {
                         src={main_image}
                         alt={title}
                         className="h-full w-full object-cover transition-transform duration-200 hover:scale-105"
+                        loading="lazy"
+                        decoding="async"
                     />
                 ) : (
                     <div className="flex h-full w-full items-center justify-center text-sm text-gray-400">

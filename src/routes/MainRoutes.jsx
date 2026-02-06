@@ -4,7 +4,6 @@ import Layout from "@/layout/MainLayout";
 import Home from "@/pages/main/Home";
 import About from "@/pages/main/About";
 import Contact from "@/pages/main/Contact";
-import Test from "@/pages/main/Test";
 // 認証関連
 import SignIn from "@/pages/auth/Sign-in";
 import SignUp from "@/pages/auth/Sign-up";
@@ -25,6 +24,7 @@ import EventCreatePage from "@/pages/event/EventCreatePage";
 import EventEditPage from "@/pages/event/EventEditPage";
 import EventDetailPage from "@/pages/event/EventDetailPage";
 import EventListPage from "@/pages/event/EventListPage";
+import EventMapPage from "@/pages/event/EventMapPage";
 // ブックマーク
 import BookmarkPage from "@/pages/event/BookmarkPage";
 
@@ -39,7 +39,7 @@ function MainRoutes() {
                 <Route path="/" element={<Home />} />
                 <Route path="/about" element={<About />} />
                 <Route path="/contact" element={<Contact />} />
-                <Route path="/test" element={<Test />} />
+                <Route path="/map" element={<EventMapPage />} />
 
                 {/* プロフィール */}
                 <Route path="/users/:id" element={<UserProfilePage />} />

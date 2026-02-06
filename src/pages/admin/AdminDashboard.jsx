@@ -5,8 +5,8 @@ import {
     AccordionItem,
     AccordionTrigger,
     AccordionContent,
-} from "@/components/ui/accordion";
-import Seo from "@/components/Seo";
+} from "@/ui/accordion";
+import Seo from "@/ui/Seo";
 
 export default function AdminDashboard() {
     // 企業化/解除（既存）

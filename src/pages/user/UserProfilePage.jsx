@@ -2,14 +2,14 @@ import React, { useEffect, useState, useRef } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import api from "@/api/client";
 import { useAuth } from "@/contexts/auth/useAuth";
-import Seo from "@/components/Seo";
-import EventCard from "@/components/event/EventCard";
+import Seo from "@/ui/Seo";
+import EventCard from "@/event/components/EventCard";
 import {
     Accordion,
     AccordionItem,
     AccordionTrigger,
     AccordionContent,
-} from "@/components/ui/accordion";
+} from "@/ui/accordion";
 
 /**
  * ユーザープロフィールページ
