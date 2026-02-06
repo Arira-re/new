@@ -255,6 +255,8 @@ export default function EventSearchBar({
                                                     src={u.profile_image}
                                                     alt=""
                                                     className="h-6 w-6 rounded-full object-cover"
+                                                    loading="lazy"
+                                                    decoding="async"
                                                 />
                                             ) : (
                                                 <div className="h-6 w-6 rounded-full bg-gray-200" />

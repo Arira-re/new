@@ -176,6 +176,8 @@ export default function EventCommentsPanel({
                                         src={c.user.profile_image}
                                         alt={c.user.username}
                                         className="h-6 w-6 rounded-full object-cover border border-gray-200"
+                                        loading="lazy"
+                                        decoding="async"
                                     />
                                 ) : (
                                     <div className="h-6 w-6 rounded-full bg-gray-300 flex items-center justify-center text-[10px] text-gray-700">

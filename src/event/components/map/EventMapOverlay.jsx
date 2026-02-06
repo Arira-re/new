@@ -59,7 +59,7 @@ export default function EventMapOverlay({ event, open, onClose, isMobile }) {
                     </button>
 
                     {event.main_image ? (
-                        <img src={event.main_image} alt={title} className="h-44 w-full object-cover" />
+                        <img src={event.main_image} alt={title} className="h-44 w-full object-cover" loading="lazy" decoding="async" />
                     ) : (
                         <div className="h-44 w-full bg-gray-100" />
                     )}
@@ -117,7 +117,7 @@ export default function EventMapOverlay({ event, open, onClose, isMobile }) {
             </button>
 
             {event.main_image ? (
-                <img src={event.main_image} alt={title} className="h-48 w-full object-cover" />
+                <img src={event.main_image} alt={title} className="h-48 w-full object-cover" loading="lazy" decoding="async" />
             ) : (
                 <div className="h-48 w-full bg-gray-100" />
             )}
