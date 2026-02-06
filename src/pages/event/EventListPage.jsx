@@ -362,6 +362,8 @@ export default function EventListPage() {
                                                             src={u.profile_image}
                                                             alt=""
                                                             className="h-7 w-7 rounded-full object-cover"
+                                                            loading="lazy"
+                                                            decoding="async"
                                                         />
                                                     ) : (
                                                         <div className="h-7 w-7 rounded-full bg-gray-200" />
