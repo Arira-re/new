@@ -38,6 +38,8 @@ export default function BookmarkRow({ item, onRemoved }) {
                             src={mainImage}
                             alt={title}
                             className="h-full w-full object-cover"
+                            loading="lazy"
+                            decoding="async"
                         />
                     ) : (
                         <div className="flex h-full w-full items-center justify-center text-base text-gray-400">
@@ -64,7 +66,13 @@ export default function BookmarkRow({ item, onRemoved }) {
                         <img
                             src={authorImg}
                             alt={authorName}
+<<<<<<< HEAD
                             className="h-10 w-10 rounded-full object-cover border border-gray-200"
+=======
+                            className="h-6 w-6 rounded-full object-cover border border-gray-200"
+                            loading="lazy"
+                            decoding="async"
+>>>>>>> 0a40ab5 (画像の遅延読み込みと非同期デコードを追加)
                         />
                         <span className="truncate font-medium">
                             {authorName}
