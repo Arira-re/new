@@ -206,6 +206,8 @@ export default function EventDetailPage() {
                                 src={main_image}
                                 alt={title}
                                 className="aspect-video object-cover rounded-md border border-gray-200"
+                                loading="lazy"
+                                decoding="async"
                             />
                         </div>
                     )}
