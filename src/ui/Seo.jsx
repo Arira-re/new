@@ -1,7 +1,7 @@
 import { Helmet } from "react-helmet-async";
 
-const siteName = "わかんね";    // サイト名
-const defaultDescription = "わかんないものはわかんないです。"; // デフォルト description
+const siteName = "";    // サイト名
+const defaultDescription = ""; // デフォルト description
 
 export default function Seo({
     title,                // ページ固有タイトル（通常はこちらを使用）
