@@ -27,7 +27,7 @@ export default function HeaderPc({
                 {/* 左ロゴ */}
                 <div className="flex items-center gap-8">
                     <Link to="/" className="text-2xl font-bold">
-                        がぞう
+                        ホーム
                     </Link>
 
                     {/* PCナビ */}
