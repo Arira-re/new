@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import Seo from "@/ui/Seo.jsx";
-import HomeEventList from "@/components/home/HomeEventList";
+import HomeEventList from "@/event/components/home/HomeEventList";
 import api from "@/api/client";
 
 /* ===== 全ページ取得 ===== */
