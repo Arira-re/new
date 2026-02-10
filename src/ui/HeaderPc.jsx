@@ -20,6 +20,11 @@ export default function HeaderPc({
 }) {
     const profileInitial = user?.username ? user.username[0].toUpperCase() : "?";
     const profileImageSrc = user?.profile_image || null;
+    const isAuthedUser = Boolean(isAuthenticated && user);
+
+    const toggleProfileMenu = () => setProfileMenuOpen((p) => !p);
+    const closeProfileMenu = () => setProfileMenuOpen(false);
+    const menuItemClass = "block px-4 py-2 text-sm hover:bg-gray-700";
 
     return (
         <div className="mx-auto px-2 sm:px-4">
@@ -29,12 +34,6 @@ export default function HeaderPc({
                     <Link to="/" className="text-2xl font-bold">
                         がぞう
                     </Link>
-
-                    {/* PCナビ */}
-                    <nav className="hidden md:flex items-center gap-6 text-lg">
-                        <Link to="/about" className="hover:underline">About</Link>
-                        <Link to="/contact" className="hover:underline">Contact</Link>
-                    </nav>
                 </div>
 
                 {/* 中央（md以上で表示） */}
@@ -59,20 +58,20 @@ export default function HeaderPc({
                 <div className="ml-auto flex items-center gap-4" ref={profileRef}>
                     {/* PCのログイン状態 */}
                     <div className="hidden md:flex items-center gap-4">
-                        {isAdmin && (
+                        {isAdmin && isAuthedUser && (
                             <Link to="/admin" className="px-3 py-1 rounded-md bg-amber-600 text-black font-medium hover:bg-amber-500">
                                 Admin
                             </Link>
                         )}
 
-                        {!isAuthenticated ? (
+                        {!isAuthedUser ? (
                             <Link to="/login" className="px-3 py-1 rounded-md border border-purple-600 text-purple-300 hover:bg-purple-600 hover:text-white">
                                 Log in
                             </Link>
                         ) : (
                             <div className="relative">
                                 <button
-                                    onClick={() => setProfileMenuOpen((p) => !p)}
+                                    onClick={toggleProfileMenu}
                                     aria-haspopup="menu"
                                     aria-expanded={profileMenuOpen}
                                     className="w-10 h-10 rounded-full bg-gray-700 flex items-center justify-center overflow-hidden border border-gray-600"
@@ -98,7 +97,7 @@ export default function HeaderPc({
                                         <Link
                                             to={`/users/${user.id}`}
                                             className="px-4 py-3 border-b border-gray-700 hover:bg-gray-700 block"
-                                            onClick={() => setProfileMenuOpen(false)}
+                                            onClick={closeProfileMenu}
                                         >
                                             <div className="flex items-center gap-3">
                                                 <div className="w-9 h-9 rounded-full bg-gray-700 flex items-center justify-center overflow-hidden border border-gray-600">
@@ -122,23 +121,29 @@ export default function HeaderPc({
                                             </div>
                                         </Link>
 
-
                                         <div className="py-1">
                                             {(isCorporate || user.is_superuser) && (
                                                 <button
-                                                    onClick={handleGotoCreateEvent}
+                                                    onClick={() => {
+                                                        closeProfileMenu();
+                                                        handleGotoCreateEvent();
+                                                    }}
                                                     className="w-full text-left px-4 py-2 text-sm hover:bg-gray-700"
                                                 >
                                                     イベント作成
                                                 </button>
                                             )}
-                                            <Link to="/bookmarks" className="block px-4 py-2 text-sm hover:bg-gray-700">ブックマーク</Link>
-                                            <Link to="/registrations" className="block px-4 py-2 text-sm hover:bg-gray-700">参加登録</Link>
+                                            <Link to="/bookmarks" className={menuItemClass} onClick={closeProfileMenu}>ブックマーク</Link>
+                                            <Link to="/registrations" className={menuItemClass} onClick={closeProfileMenu}>参加登録</Link>
+                                            <Link to="/contact" className={menuItemClass} onClick={closeProfileMenu}>お問い合わせ</Link>
                                         </div>
 
                                         <div className="border-t border-gray-700">
                                             <button
-                                                onClick={handleLogout}
+                                                onClick={() => {
+                                                    closeProfileMenu();
+                                                    handleLogout();
+                                                }}
                                                 className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-gray-700"
                                             >
                                                 Log out
