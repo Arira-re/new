@@ -38,6 +38,8 @@ export default function BookmarkRow({ item, onRemoved }) {
                             src={mainImage}
                             alt={title}
                             className="h-full w-full object-cover"
+                            loading="lazy"
+                            decoding="async"
                         />
                     ) : (
                         <div className="flex h-full w-full items-center justify-center text-base text-gray-400">
@@ -65,6 +67,8 @@ export default function BookmarkRow({ item, onRemoved }) {
                             src={authorImg}
                             alt={authorName}
                             className="h-10 w-10 rounded-full object-cover border border-gray-200"
+                            loading="lazy"
+                            decoding="async"
                         />
                         <span className="truncate font-medium">
                             {authorName}

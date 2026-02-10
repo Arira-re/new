@@ -2,7 +2,6 @@ import { Routes, Route } from "react-router-dom";
 import Layout from "@/layout/MainLayout";
 // 画面ルーティング定義：管理者専用ページも追加
 import Home from "@/pages/main/Home";
-import About from "@/pages/main/About";
 import Contact from "@/pages/main/Contact";
 // 認証関連
 import SignIn from "@/pages/auth/Sign-in";
@@ -37,7 +36,6 @@ function MainRoutes() {
             <Route element={<Layout />}>
                 {/* パブリック */}
                 <Route path="/" element={<Home />} />
-                <Route path="/about" element={<About />} />
                 <Route path="/contact" element={<Contact />} />
                 <Route path="/map" element={<EventMapPage />} />
 
